@@ -1,15 +1,39 @@
-/*
- * This is a manifest file that'll be compiled into application.css, which will include all the files
- * listed below.
- *
- * Any CSS (and SCSS, if configured) file within this directory, lib/assets/stylesheets, or any plugin's
- * vendor/assets/stylesheets directory can be referenced here using a relative path.
- *
- * You're free to add application-wide styles to this file and they'll appear at the bottom of the
- * compiled file so the styles you add here take precedence over styles defined in any other CSS
- * files in this directory. Styles in this file should be added after the last require_* statement.
- * It is generally better to create a new file per style scope.
- *
- *= require_tree .
- *= require_self
- */
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  color: #163641;
+  background: #f7faf9;
+}
+* { box-sizing: border-box; }
+body { margin: 0; line-height: 1.55; }
+header { border-bottom: 1px solid #cddbd9; background: white; }
+nav, main { max-width: 54rem; margin: auto; padding: 1rem clamp(1rem, 4vw, 3rem); }
+nav { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; }
+.brand { margin-right: auto; font-weight: 700; text-decoration: none; }
+main { padding-top: 2rem; padding-bottom: 3rem; }
+h1 { line-height: 1.2; margin: 0.6rem 0 1.25rem; }
+h2 { font-size: 1.15rem; margin: 0; }
+a { color: #105f61; }
+.stack { display: grid; gap: 1rem; max-width: 32rem; }
+label, legend { display: block; font-weight: 600; }
+input, select, button { font: inherit; }
+input:not([type="checkbox"], [type="submit"], [type="hidden"]), select {
+  width: 100%; border: 1px solid #849c9d; border-radius: .35rem; padding: .55rem; background: white;
+}
+fieldset { min-width: 0; border: 1px solid #cddbd9; border-radius: .4rem; padding: .85rem 1rem; }
+fieldset p { margin-top: 0; }
+fieldset label:not(:first-of-type) { margin-top: .5rem; }
+.choice { font-weight: 400; }
+input[type="submit"], button, .action {
+  display: inline-block; justify-self: start; color: white; background: #105f61;
+  border: 1px solid #105f61; border-radius: .35rem; padding: .5rem 1rem;
+  cursor: pointer; font-weight: 600; text-decoration: none;
+}
+.secondary { color: #105f61; background: white; }
+.bookings { list-style: none; padding: 0; }
+.booking { padding: 1rem 0; border-bottom: 1px solid #cddbd9; }
+.booking p { margin: .3rem 0; }
+.booking small { margin-left: .35rem; font-weight: 500; }
+.error { color: #852d28; }
+.notice { color: #215f46; }
+:focus-visible { outline: 3px solid #276bba; outline-offset: 2px; }

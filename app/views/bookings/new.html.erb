@@ -1,0 +1,32 @@
+<%= link_to "My booking requests", bookings_path %>
+<h1>Request a boat</h1>
+<% if @booking.errors.any? %>
+  <ul class="error" role="alert">
+    <% @booking.errors.full_messages.each do |message| %><li><%= message %></li><% end %>
+  </ul>
+<% end %>
+<% if @boats.empty? %>
+  <p>No boats are ready for booking.</p>
+<% else %>
+  <%= form_with model: @booking, class: "stack" do |form| %>
+    <div>
+      <%= form.label :boat_id, "Boat" %>
+      <%= form.collection_select :boat_id, @boats, :id, :name, { prompt: "Select a boat" }, required: true %>
+    </div>
+    <fieldset>
+      <legend>Booking time (Hong Kong)</legend>
+      <%= form.label :starts_at, "Start time" %>
+      <%= form.datetime_local_field :starts_at, required: true, step: 60 %>
+      <%= form.label :ends_at, "End time" %>
+      <%= form.datetime_local_field :ends_at, required: true, step: 60 %>
+    </fieldset>
+    <fieldset>
+      <legend>Participants</legend>
+      <p>You are included in this booking.</p>
+      <%= form.collection_check_boxes :participant_ids, @teammates, :id, :name do |option| %>
+        <%= option.label(class: "choice") { option.check_box + " " + option.text } %>
+      <% end %>
+    </fieldset>
+    <%= form.submit "Submit request" %>
+  <% end %>
+<% end %>

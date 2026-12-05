@@ -1,15 +1,26 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
-    <title>Csci3100Project</title>
+    <title>Rowing Team Bookings</title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
-
     <%= stylesheet_link_tag "application" %>
   </head>
-
   <body>
-    <%= yield %>
+    <header>
+      <nav aria-label="Main navigation">
+        <%= link_to "Rowing Team Bookings", root_path, class: "brand" %>
+        <% if current_user %>
+          <span><%= current_user.name %></span>
+          <%= button_to "Sign out", sign_out_path, method: :delete, class: "secondary" %>
+        <% end %>
+      </nav>
+    </header>
+    <main>
+      <% if flash[:notice] %><p class="notice" role="status"><%= flash[:notice] %></p><% end %>
+      <% if flash[:alert] %><p class="error" role="alert"><%= flash[:alert] %></p><% end %>
+      <%= yield %>
+    </main>
   </body>
 </html>

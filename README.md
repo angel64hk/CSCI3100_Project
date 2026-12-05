@@ -20,8 +20,20 @@ bundle install
 bin/rails db:prepare
 RAILS_ENV=test bin/rails db:prepare
 bundle exec rspec
+bundle exec cucumber
 ```
 
-The booking model is in place. Login, web screens, training, maintenance, acceptance scenarios, CI and deployment are pending. Authenticated requests will need to pass the signed-in user to the model and scope reads by role and college.
+## Try a booking locally
 
-AI assistance was used to review the proposal, scaffold the Rails application and draft the booking models and tests.
+With PostgreSQL running, install the bundle and prepare the development database as above. Choose a local password of at least eight characters, then run:
+
+```sh
+ROWING_DEMO_PASSWORD='your-local-demo-password' bin/rails db:seed
+bin/rails server
+```
+
+Open http://localhost:3000 and sign in as `crew@example.test` with your chosen password. Select **Request a boat**, choose Kingfisher, enter the start and end in Hong Kong time, and optionally add Kai. After submission, the request appears as **Pending** under **My booking requests**. Submitting an overlapping request for Kingfisher shows the conflict on the form.
+
+The development seed updates the demo password when rerun. Existing roster members can still be booked as participants before they receive login credentials. Coach review is currently available through the model. The coach review screen, training, maintenance screens and deployment are pending.
+
+AI assistance was used to review the proposal, scaffold the Rails application and implement the booking model, web flow and tests.
