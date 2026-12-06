@@ -14,6 +14,10 @@ class User < ApplicationRecord
   validates :name, presence: true
   validates :college, presence: true, unless: :coach?
 
+  def can_report_boat?
+    crew? || captain?
+  end
+
   private
 
   def password_fits_bcrypt

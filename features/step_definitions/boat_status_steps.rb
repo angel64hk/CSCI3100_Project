@@ -23,5 +23,8 @@ When('I open the booking form') do
 end
 
 When('I open the maintenance reports for {string}') do |boat|
-  within("li.booking", text: boat) { find("summary", text: "Maintenance reports").click }
+  within("li.booking", text: boat) do
+    summary = find("summary", text: "Maintenance reports")
+    summary.click unless summary.find(:xpath, "..")[:open]
+  end
 end

@@ -11,5 +11,12 @@ Rails.application.routes.draw do
   resources :boats, only: :index do
     post :report, on: :member
   end
+  resources :maintenance_duties, only: [] do
+    member do
+      patch :assign
+      patch :complete
+      patch :restore
+    end
+  end
   root "bookings#index"
 end

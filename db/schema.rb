@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_06_010000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_06_020000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -20,6 +20,13 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_06_010000) do
     t.text "note", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "captain_id"
+    t.bigint "assigned_by_id"
+    t.text "completion_note"
+    t.datetime "completed_at"
+    t.datetime "restored_at"
+    t.index ["captain_id"], name: "index_boat_reports_on_captain_id"
+    t.index ["assigned_by_id"], name: "index_boat_reports_on_assigned_by_id"
     t.index ["boat_id"], name: "index_boat_reports_on_boat_id"
     t.index ["reporter_id"], name: "index_boat_reports_on_reporter_id"
   end
@@ -72,6 +79,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_06_010000) do
     t.index ["email"], name: "index_users_on_email", unique: true
   end
 
+  add_foreign_key "boat_reports", "users", column: "captain_id"
+  add_foreign_key "boat_reports", "users", column: "assigned_by_id"
   add_foreign_key "boat_reports", "boats"
   add_foreign_key "boat_reports", "users", column: "reporter_id"
   add_foreign_key "bookings", "users", column: "reviewer_id"

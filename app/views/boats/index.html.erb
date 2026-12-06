@@ -6,7 +6,7 @@
       <h2><%= boat.display_name %></h2>
       <p><%= boat.ready? ? "Ready to use" : "Maintenance required" %></p>
       <% if boat.boat_reports.any? %>
-        <details>
+        <details <%= "open" unless boat.ready? %>>
           <summary>Maintenance reports (<%= boat.boat_reports.size %>)</summary>
           <ol>
             <% boat.boat_reports.each do |report| %>
@@ -14,12 +14,13 @@
                 <strong><%= report.reporter.name %></strong> ·
                 <time datetime="<%= report.created_at.iso8601 %>"><%= report.created_at.in_time_zone("Hong Kong").strftime("%d %b %Y, %H:%M HKT") %></time>
                 <%= simple_format(h(report.note)) %>
+                <%= render "duty", report: report %>
               </li>
             <% end %>
           </ol>
         </details>
       <% end %>
-      <% if current_user.crew? && boat.ready? %>
+      <% if current_user.can_report_boat? && boat.ready? %>
         <details>
           <summary>Report a problem</summary>
           <%= form_with url: report_boat_path(boat), class: "stack" do |form| %>

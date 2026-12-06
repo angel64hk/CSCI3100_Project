@@ -1,0 +1,25 @@
+<% if report.captain %>
+  <p>Duty: <strong><%= report.completed_at? ? "Completed" : "To do" %></strong> · Assigned to <%= report.captain.name %> by <%= report.assigned_by.name %></p>
+  <% if report.completed_at? %>
+    <%= simple_format(h(report.completion_note)) %>
+    <% if report.restored_at? %>
+      <p>Returned to service <%= report.restored_at.in_time_zone("Hong Kong").strftime("%d %b %Y, %H:%M HKT") %></p>
+    <% elsif current_user.coach? %>
+      <%= button_to "Return boat to service", restore_maintenance_duty_path(report), method: :patch %>
+    <% end %>
+  <% elsif current_user == report.captain %>
+    <%= form_with url: complete_maintenance_duty_path(report), method: :patch, class: "stack" do |form| %>
+      <%= form.label :completion_note, "Work done and boat condition", for: dom_id(report, :completion_note) %>
+      <%= form.text_area :completion_note, id: dom_id(report, :completion_note), required: true %>
+      <%= form.submit "Mark duty completed" %>
+    <% end %>
+  <% end %>
+<% elsif current_user.coach? %>
+  <%= form_with url: assign_maintenance_duty_path(report), method: :patch, class: "stack" do |form| %>
+    <%= form.label :captain_id, "Assign maintenance to", for: dom_id(report, :captain) %>
+    <%= form.collection_select :captain_id, @captains, :id, ->(c) { "#{c.name} · #{c.college.name}" }, { prompt: "Choose a captain" }, id: dom_id(report, :captain), required: true %>
+    <%= form.submit "Assign duty" %>
+  <% end %>
+<% else %>
+  <p>Awaiting captain assignment</p>
+<% end %>
