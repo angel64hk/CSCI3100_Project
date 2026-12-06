@@ -58,12 +58,14 @@ RSpec.describe "Training plans", type: :request do
   it "shows unread assignments per athlete and lists upcoming sessions earliest first" do
     login(coach)
     later = attributes.merge(title: "Later session", starts_at: start + 1.day, ends_at: start + 25.hours)
-    [later, attributes].each { |params| post training_plans_path, params: { training_plan: params } }
+    booking = request_boat(start + Booking::SLOT_LENGTH)
+    expect(booking.decide(coach: coach, decision: "approved")).to be(true)
+    [later, attributes.merge(instructions: "Steady pace")].each { |params| post training_plans_path, params: { training_plan: params } }
     login(captain)
     get root_path
     expect(response.body).to include("New training assignment")
     get training_plans_path
-    expect(response.parsed_body.css("h3").map(&:text)).to eq(["Land training", "Later session"])
+    expect(response.parsed_body.css("li.booking h2").map(&:text)).to eq(["Land training - Steady pace", "Approved boat request - Egret (4+)", "Later session"])
     expect(response.body).not_to include("New training assignment", "Save result")
     login(crew.first)
     get root_path

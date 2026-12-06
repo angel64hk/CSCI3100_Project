@@ -5,20 +5,18 @@ class TrainingPlansController < ApplicationController
   before_action :load_roster, except: :index
 
   def index
+    bookings = Booking.approved.where(cancelling_plan_id: nil).includes(:boat)
     if current_user.coach?
-      @plans = TrainingPlan.includes(:coach, :athletes).order(starts_at: :desc, id: :desc)
-      return
+      plans = TrainingPlan.includes(:coach, :athletes)
+    else
+      assignments = TrainingAssignment.where(user: current_user).preload(:training_plan).to_a
+      @assignments = assignments.index_by(&:training_plan_id)
+      plans = assignments.map(&:training_plan)
+      lineup = BookingParticipant.where(user_id: current_user.id).select(:booking_id)
+      bookings = bookings.where(requester: current_user).or(bookings.where(id: lineup))
+      TrainingAssignment.where(id: assignments.map(&:id), seen_at: nil).update_all(seen_at: Time.current)
     end
-
-    @now = Time.current
-    assignments = TrainingAssignment.where(user: current_user).joins(:training_plan)
-                                    .preload(:training_plan).order("training_plans.starts_at", :id).to_a
-    upcoming, started = assignments.partition { |assignment| assignment.training_plan.starts_at > @now }
-    active, finished = started.partition { |assignment| assignment.training_plan.ends_at > @now }
-    @sections = { "Upcoming training" => upcoming, "In progress" => active, "Finished training" => finished.reverse }
-    TrainingAssignment.where(id: assignments.select { |assignment| assignment.seen_at.nil? }.map(&:id), seen_at: nil)
-                      .update_all(seen_at: @now)
-    render :schedule
+    @events = (plans.to_a + bookings.to_a).sort_by { |event| [event.starts_at, event.class.name, event.id] }
   end
 
   def new
