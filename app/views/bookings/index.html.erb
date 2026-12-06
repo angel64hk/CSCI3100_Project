@@ -1,5 +1,5 @@
 <% now = Time.current %>
-<% next_end = @bookings.map(&:ends_at).select { |time| time >= now }.min %>
+<% next_end = @bookings.reject(&:approved?).map(&:ends_at).select { |time| time >= now }.min %>
 <% if next_end %>
   <% content_for :head do %>
     <meta http-equiv="refresh" content="<%= (next_end - now).ceil + 1 %>">

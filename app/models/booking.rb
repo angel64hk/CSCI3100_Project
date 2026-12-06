@@ -21,10 +21,10 @@ class Booking < ApplicationRecord
   scope :holding_slot, -> { where(status: [:pending, :approved]) }
 
   scope :awaiting_review, -> { pending.where("ends_at >= ?", Time.current) }
-  scope :expired, -> { where("ends_at < ?", Time.current) }
+  scope :expired, -> { where.not(status: :approved).where("ends_at < ?", Time.current) }
 
   def expired?(at: Time.current)
-    ends_at.present? && ends_at < at
+    !approved? && ends_at.present? && ends_at < at
   end
 
   def current_status

@@ -33,11 +33,12 @@ RSpec.describe Booking do
     expect(booking.reload.reviewed_at).to be_nil
   end
 
-  it "keeps an earlier decision in history after expiry" do
+  it "keeps an approved booking approved after its end time" do
     booking = request_booking
     expect(booking.decide(coach: coach, decision: "approved")).to be(true)
     travel_to booking.ends_at + 1.second
-    expect(booking.current_status).to eq("expired")
+    expect(booking.current_status).to eq("approved")
+    expect(Booking.expired).not_to include(booking)
     expect(booking.reload).to be_approved
     expect(booking.reviewer).to eq(coach)
   end
