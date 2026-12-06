@@ -9,7 +9,7 @@
       <% if plan %>
         <h2><%= [event.title, event.instructions.presence].compact.join(" - ") %></h2>
       <% else %>
-        <h2>Approved boat request - <%= event.boat.display_name %></h2>
+        <h2><%= event.requester.college.name %> - <%= event.boat.name %></h2>
       <% end %>
       <p><%= event.starts_at.strftime("%d %b %Y, %H:%M") %> – <%= event.ends_at.strftime("%d %b %Y, %H:%M") %></p>
       <% if plan && current_user.coach? %>

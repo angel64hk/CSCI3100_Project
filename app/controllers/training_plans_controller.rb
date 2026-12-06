@@ -5,7 +5,7 @@ class TrainingPlansController < ApplicationController
   before_action :load_roster, except: :index
 
   def index
-    bookings = Booking.approved.where(cancelling_plan_id: nil).includes(:boat)
+    bookings = Booking.approved.where(cancelling_plan_id: nil).includes(:boat, requester: :college)
     if current_user.coach?
       plans = TrainingPlan.includes(:athletes)
     else

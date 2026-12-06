@@ -65,7 +65,7 @@ RSpec.describe "Training plans", type: :request do
     get root_path
     expect(response.body).to include("New training assignment")
     get training_plans_path
-    expect(response.parsed_body.css("li.booking h2").map(&:text)).to eq(["Land training - Steady pace", "Approved boat request - Egret (4+)", "Later session"])
+    expect(response.parsed_body.css("li.booking h2").map(&:text)).to eq(["Land training - Steady pace", "Shaw - Egret", "Later session"])
     expect(response.body).not_to include("New training assignment", "Save result")
     login(crew.first)
     get root_path
