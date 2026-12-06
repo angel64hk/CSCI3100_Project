@@ -12,7 +12,6 @@ nav { max-width: none; display: flex; align-items: center; flex-wrap: wrap; gap:
 .nav-links, .nav-account { display: flex; align-items: center; gap: 1rem; }
 .nav-links { flex-wrap: wrap; }
 .nav-account { margin-left: auto; }
-.home-links { display: grid; gap: .8rem; justify-items: start; }
 @media (max-width: 48rem) {
   .nav-links { order: 1; flex-basis: 100%; }
 }
@@ -104,3 +103,90 @@ input[type="submit"], button, .action {
   text-decoration: line-through;
 }
 .booking-form.enhanced .refresh-slots, .calendar-choice[hidden] { display: none; }
+
+.rowing-home {
+  max-width: 88rem;
+  padding: clamp(1rem, 3vw, 2.5rem) clamp(1rem, 4vw, 3rem) 3rem;
+}
+.rowing-hero {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  min-height: clamp(25rem, 48vw, 39rem);
+  border-radius: .65rem;
+  background: #103e40;
+  color: #fffaf0;
+}
+.rowing-hero-photo, .rowing-hero::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.rowing-hero-photo { z-index: -2; object-fit: cover; object-position: center; }
+.rowing-hero::after {
+  content: "";
+  z-index: -1;
+  background: linear-gradient(90deg, rgba(5,37,40,.93), rgba(5,37,40,.72) 35%, transparent 78%);
+}
+.rowing-hero-copy { padding: clamp(1.5rem, 5.5vw, 5.5rem); }
+.rowing-club {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  margin: 0 0 1.6rem;
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.rowing-club::before { content: ""; width: 1.8rem; height: 3px; background: #fec76d; }
+.rowing-hero h1 {
+  margin: 0;
+  font: 500 clamp(3rem, 6.7vw, 6.6rem)/.98 "Baskerville", Georgia, serif;
+  letter-spacing: -.045em;
+}
+.rowing-hero h1 em { color: #f7dca7; }
+.rowing-intro { max-width: 34ch; margin: 1.4rem 0 1.7rem; line-height: 1.6; }
+.rowing-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.6rem;
+  padding: .75rem 1.2rem;
+  border-radius: .3rem;
+  background: #ffdb96;
+  color: #183c39;
+  font-weight: 700;
+  text-decoration: none;
+}
+.rowing-primary:hover { background: #ffe9bf; }
+.rowing-primary:focus-visible { outline-color: white; }
+.rowing-workspace { margin-top: 2rem; }
+.rowing-workspace h2 { font: 600 1.6rem/1.3 Georgia, serif; }
+.rowing-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.rowing-actions a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.15rem;
+  border-top: 2px solid #447b73;
+  background: white;
+  color: #184c48;
+  text-decoration: none;
+  font-weight: 650;
+}
+.rowing-actions a::after { content: "→" / ""; }
+.rowing-actions a:hover { background: #e7efec; }
+@media (max-width: 38rem) {
+  .rowing-hero { min-height: 32rem; align-items: flex-end; }
+  .rowing-hero-photo { object-position: 72% center; }
+  .rowing-hero::after { background: linear-gradient(0deg, #092f32 0%, rgba(9,47,50,.88) 44%, transparent 95%); }
+}

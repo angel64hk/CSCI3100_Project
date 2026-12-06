@@ -1,17 +1,38 @@
-<h1>Rowing team management</h1>
-<% if current_user %>
-  <div class="home-links">
-    <% if current_user.coach? %>
-      <%= link_to "Review boat requests", bookings_path %>
-      <%= link_to "Assign training", new_training_plan_path %>
-    <% elsif current_user.captain? %>
-      <%= link_to "Request a boat", new_booking_path %>
-      <%= link_to "View my requests", bookings_path %>
-    <% end %>
-    <%= link_to "View training schedule", training_plans_path %>
-    <%= link_to "Check boat condition", boats_path %>
-  </div>
+<% if current_user&.coach? %>
+  <% primary_label, primary_path = "Review boat requests", bookings_path %>
+<% elsif current_user&.captain? %>
+  <% primary_label, primary_path = "Request a boat", new_booking_path %>
+<% elsif current_user %>
+  <% primary_label, primary_path = "View training schedule", training_plans_path %>
 <% else %>
-  <p>Manage rowing sessions, boat bookings and maintenance across CUHK colleges.</p>
-  <%= link_to "Sign in", sign_in_path, class: "action" %>
+  <% primary_label, primary_path = "Sign in", sign_in_path %>
+<% end %>
+
+<section class="rowing-hero" aria-labelledby="home-title">
+  <%= image_tag "rowing-home.jpg", alt: "", class: "rowing-hero-photo", fetchpriority: "high" %>
+  <div class="rowing-hero-copy">
+    <p class="rowing-club">CUHK · Intercollegiate rowing</p>
+    <h1 id="home-title">Rowing team<br><em>management</em></h1>
+    <p class="rowing-intro">Boat bookings, training sessions and fleet maintenance for CUHK college teams.</p>
+    <%= link_to primary_path, class: "rowing-primary" do %>
+      <%= primary_label %> <span aria-hidden="true">→</span>
+    <% end %>
+  </div>
+</section>
+
+<% if current_user %>
+  <section class="rowing-workspace" aria-labelledby="workspace-title">
+    <h2 id="workspace-title">Team workspace</h2>
+    <div class="rowing-actions">
+      <% if current_user.coach? %>
+        <%= link_to "Assign training", new_training_plan_path %>
+      <% elsif current_user.captain? %>
+        <%= link_to "View my requests", bookings_path %>
+      <% end %>
+      <% unless current_user.crew? %>
+        <%= link_to "View training schedule", training_plans_path %>
+      <% end %>
+      <%= link_to "Check boat condition", boats_path %>
+    </div>
+  </section>
 <% end %>

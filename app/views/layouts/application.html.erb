@@ -41,7 +41,7 @@
         <% end %>
       </nav>
     </header>
-    <main>
+    <main<% if controller_name == "home" %> class="rowing-home"<% end %>>
       <% if flash[:notice] %><p class="notice" role="status"><%= flash[:notice] %></p><% end %>
       <% if flash[:alert] %><p class="error" role="alert"><%= flash[:alert] %></p><% end %>
       <%= yield %>
