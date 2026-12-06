@@ -11,13 +11,13 @@ class BookingsController < ApplicationController
       when "expired"
         [Booking.expired, "Expired booking requests", "No expired requests."]
       when "reviewed"
-        [Booking.where(status: [:approved, :rejected]), "Reviewed booking requests", "No reviewed requests yet."]
+        [Booking.where(status: [:approved, :rejected]).or(Booking.where.not(cancelling_plan_id: nil)), "Reviewed booking requests", "No reviewed requests yet."]
       else
         [Booking.awaiting_review, "Pending booking requests", "No booking requests are waiting for review."]
       end
-      @bookings = scope.includes(:boat, :cox, :participants, :reviewer, requester: :college).order(:starts_at, :id)
+      @bookings = scope.includes(:cancelling_plan, :boat, :cox, :participants, :reviewer, requester: :college).order(:starts_at, :id)
     else
-      @bookings = Booking.where(requester: current_user).includes(:boat, :participants)
+      @bookings = Booking.where(requester: current_user).includes(:cancelling_plan, :boat, :participants)
                          .order(starts_at: :desc, id: :desc)
     end
   end
@@ -87,6 +87,7 @@ class BookingsController < ApplicationController
     conflicts = Booking.where(boat_id: @booking.boat_id).or(Booking.where(id: crew_bookings))
                        .holding_slot.where("starts_at < ? AND ends_at > ?", @slots.last.end, @slots.first.begin)
                        .pluck(:starts_at, :ends_at)
+    conflicts.concat(TrainingPlan.for_athletes(crew_ids).overlapping(@slots.first.begin, @slots.last.end).pluck(:starts_at, :ends_at))
     @busy_slots = @slots.select { |slot| conflicts.any? { |start, finish| start < slot.end && finish > slot.begin } }
   end
 

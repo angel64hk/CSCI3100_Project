@@ -53,7 +53,7 @@ input[type="submit"], button, .action {
 }
 .booking-status--approved { color: white; background-color: #17643d; }
 .booking-status--rejected { color: white; background-color: #a52d36; }
-.booking-status--expired { color: white; background-color: #545c63; }
+.booking-status--cancelled, .booking-status--expired { color: white; background-color: #545c63; }
 .error { color: #852d28; }
 .notice { color: #215f46; }
 :focus-visible { outline: 3px solid #276bba; outline-offset: 2px; }

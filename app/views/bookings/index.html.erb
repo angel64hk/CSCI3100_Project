@@ -45,12 +45,15 @@
                 <% end %>
               </li>
             <% end %>
+            <% if booking.cancelling_plan %>
+              <li>Cancelled due to training · <%= booking.cancelling_plan.title %> · <%= booking.cancelling_plan.created_at.strftime("%d %b %Y, %H:%M %Z") %></li>
+            <% end %>
             <% if booking.expired? %>
               <li>Expired · <%= booking.ends_at.strftime("%d %b %Y, %H:%M %Z") %></li>
             <% end %>
           </ol>
         </details>
-        <% if current_user.coach? && booking.pending? && !booking.expired? %>
+        <% if current_user.coach? && status == "pending" %>
           <%= form_with url: review_booking_path(booking), method: :patch do %>
             <%= button_tag "Approve", name: "decision", value: "approved" %>
             <%= button_tag "Decline", name: "decision", value: "rejected", class: "secondary" %>
