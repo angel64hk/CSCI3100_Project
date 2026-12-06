@@ -65,7 +65,9 @@ RSpec.describe "Training plans", type: :request do
     get root_path
     expect(response.body).to include("New training assignment")
     get training_plans_path
-    expect(response.parsed_body.css("li.booking h2").map(&:text)).to eq(["Land training - Steady pace", "Shaw - Egret", "Later session"])
+    expect(response.parsed_body.css("section h3").map(&:text)).to eq([start, start + 1.day].map { |day| day.strftime("%d-%b") })
+    expect(response.parsed_body.css("section").map { |section| section.css("li.booking").size }).to eq([2, 1])
+    expect(response.parsed_body.css("li.booking h4").map(&:text)).to eq(["Land training - Steady pace", "Shaw - Egret", "Later session"])
     expect(response.body).not_to include("New training assignment", "Save result")
     login(crew.first)
     get root_path
@@ -85,7 +87,8 @@ RSpec.describe "Training plans", type: :request do
     expect(response).to have_http_status(:unprocessable_entity)
     travel_to(start + 1.hour) do
       get training_plans_path
-      expect(response.body).to include("Save result")
+      expect(response.parsed_body.at_css("details:not([open]) summary").text).to eq("Split time and feedback")
+      expect(response.parsed_body.at_css("details input[required]")).to be_present
       ["", "0:00", "1:72"].each do |invalid|
         submit.call(invalid)
         expect(response).to have_http_status(:unprocessable_entity)
