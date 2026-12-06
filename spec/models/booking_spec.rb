@@ -18,6 +18,30 @@ RSpec.describe Booking do
                     starts_at: start, ends_at: start + duration)
   end
 
+  it "expires after the end time and blocks both late decisions" do
+    booking = request_booking
+    travel_to booking.ends_at
+    expect(booking.current_status).to eq("pending")
+    travel 1.second
+    expect(booking.current_status).to eq("expired")
+    expect(Booking.awaiting_review).not_to include(booking)
+    expect(Booking.expired).to include(booking)
+    %w[approved rejected].each do |decision|
+      expect(booking.decide(coach: coach, decision: decision)).to be(false)
+      expect(booking.errors[:base]).to include("This booking has expired.")
+    end
+    expect(booking.reload.reviewed_at).to be_nil
+  end
+
+  it "keeps an earlier decision in history after expiry" do
+    booking = request_booking
+    expect(booking.decide(coach: coach, decision: "approved")).to be(true)
+    travel_to booking.ends_at + 1.second
+    expect(booking.current_status).to eq("expired")
+    expect(booking.reload).to be_approved
+    expect(booking.reviewer).to eq(coach)
+  end
+
   it "holds a pending slot across colleges and releases it when a coach rejects it" do
     request = request_booking
     expect(request).to be_pending

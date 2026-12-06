@@ -20,6 +20,17 @@ class Booking < ApplicationRecord
 
   scope :holding_slot, -> { where(status: [:pending, :approved]) }
 
+  scope :awaiting_review, -> { pending.where("ends_at >= ?", Time.current) }
+  scope :expired, -> { where("ends_at < ?", Time.current) }
+
+  def expired?(at: Time.current)
+    ends_at.present? && ends_at < at
+  end
+
+  def current_status
+    expired? ? "expired" : status
+  end
+
   def self.slots_on(date)
     opens_at = Time.find_zone!(TIME_ZONE).local(date.year, date.month, date.day, 7)
     closes_at = opens_at.change(hour: 19)
@@ -52,11 +63,13 @@ class Booking < ApplicationRecord
 
   def decide(coach:, decision:)
     with_lock do
+      decision_time = Time.current
       errors.clear
+      errors.add(:base, "This booking has expired.") if expired?(at: decision_time)
       errors.add(:base, "Only a coach can review bookings") unless coach.coach?
       errors.add(:status, "has already been decided") unless pending?
       errors.add(:status, "must be approved or rejected") unless %w[approved rejected].include?(decision)
-      errors.empty? && update(status: decision, reviewer: coach, reviewed_at: Time.current)
+      errors.empty? && update(status: decision, reviewer: coach, reviewed_at: decision_time)
     end
   end
 

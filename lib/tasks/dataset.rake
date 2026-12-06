@@ -26,7 +26,7 @@ namespace :dataset do
     puts "(none)" if bookings.empty?
     bookings.each do |booking|
       times = [booking.starts_at, booking.ends_at].map { |time| time.in_time_zone(Booking::TIME_ZONE).strftime("%F %R") }
-      puts [booking.id, booking.status, booking.boat.display_name, *times, "requested by #{booking.requester.name}"].join(" | ")
+      puts [booking.id, booking.current_status, booking.boat.display_name, *times, "requested by #{booking.requester.name}"].join(" | ")
       puts "  Cox: #{booking.cox&.name || '(unrecorded)'}"
       puts "  Crew: #{booking.participants.reject { |person| person.id == booking.cox_id }.map(&:name).sort.join(', ')}"
     end

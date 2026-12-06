@@ -43,6 +43,8 @@ ROWING_COACH_PASSWORD='your-local-coach-password' bin/rails db:seed
 
 Sign out of the captain account and sign in as `coach@example.test`. The **Pending booking requests** page lists requests from every college. Select **Approve** to reserve the slot or **Decline** to release it. The requester can see the decision in **My booking requests**. Running the coach seed again sets a new password for the demo coach.
 
+After the slot ends, its current status becomes **Expired** and the coach can no longer approve or decline it. Earlier decisions remain in the booking history.
+
 Open **Status history** on a request to see when it was submitted and who reviewed it. Coaches can access completed decisions under **Reviewed requests**.
 
 ## Boat condition
