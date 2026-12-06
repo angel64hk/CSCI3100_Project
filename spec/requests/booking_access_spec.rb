@@ -1,16 +1,63 @@
 require "rails_helper"
 
 RSpec.describe "Booking access", type: :request do
+  include ActiveSupport::Testing::TimeHelpers
+  around { |example| travel_to(Time.iso8601("2026-12-06T10:15:00+08:00")) { example.run } }
+
   let(:college) { College.create!(name: "Harbour") }
   let(:member) do
-    User.create!(name: "Mina", role: :crew, college: college, email: "mina@example.test",
+    User.create!(name: "Mina", role: :captain, college: college, email: "mina@example.test",
                  password: "practice-password")
   end
   let(:outsider) do
-    User.create!(name: "Lee", role: :crew, college: College.create!(name: "Island"))
+    User.create!(name: "Lee", role: :captain, college: College.create!(name: "Island"))
   end
   let(:boat) { Boat.create!(name: "Kingfisher") }
-  let(:slot) { { boat_id: boat.id, starts_at: "2026-12-10T10:00", ends_at: "2026-12-10T11:00" } }
+  def lineup(captain)
+    rowers = %w[One Two Three Four].map { |name| User.find_or_create_by!(name: name, role: :crew, college: captain.college) }
+    rowers + [User.find_or_create_by!(name: "Cox", role: :captain, college: captain.college)]
+  end
+  let(:slot) { { participant_ids: lineup(member).first(4).map(&:id), cox_id: lineup(member).last.id, boat_id: boat.id, date: "2026-12-10", slot: "10:00" } }
+
+  it "disables earlier dates and shows only upcoming slots in Hong Kong time" do
+    post sign_in_path, params: { email: member.email, password: "practice-password" }
+    post booking_calendar_path, params: { booking: slot.merge(date: "2026-12-06") }
+    page = Capybara.string(response.body)
+    expect(page).to have_css("input[value='2026-12-05'][disabled]")
+    expect(page).to have_no_css("input[value='10:00']")
+    expect(page).to have_css("input[value='11:30']:not([disabled])")
+    expect do
+      post bookings_path, params: { booking: slot.merge(date: "2026-12-06") }
+    end.not_to change(Booking, :count)
+  end
+
+  it "disables a coach-approved boat slot and leaves adjacent slots available" do
+    start = Time.iso8601("2026-12-10T10:00:00+08:00")
+    request = Booking.request(boat: boat, requester: outsider, participants: lineup(outsider).first(4), cox: lineup(outsider).last, starts_at: start, ends_at: start + 90.minutes)
+    expect(request.decide(coach: User.create!(name: "Coach", role: :coach), decision: "approved")).to be(true)
+    post sign_in_path, params: { email: member.email, password: "practice-password" }
+    post booking_calendar_path, params: { booking: slot }
+    page = Capybara.string(response.body)
+    expect(page).to have_css("input[value='10:00'][disabled]")
+    expect(page).to have_css("input[value='11:30']:not([disabled])")
+  end
+
+  it "offers only same-college captains as cox and checks submitted IDs" do
+    boat
+    rowers_and_cox = lineup(member)
+    other_college_captain = outsider
+    post sign_in_path, params: { email: member.email, password: "practice-password" }
+    get new_booking_path
+    choices = Capybara.string(response.body).all("#booking_cox_id option").map(&:value)
+    expect(choices.reject(&:blank?)).to contain_exactly(member.id.to_s, rowers_and_cox.last.id.to_s)
+    ineligible_crew = User.create!(name: "Reserve", role: :crew, college: member.college)
+    [ineligible_crew, other_college_captain].each do |ineligible|
+      expect { post bookings_path, params: { booking: slot.merge(cox_id: ineligible.id) } }.not_to change(Booking, :count)
+      expect(response).to have_http_status(:unprocessable_entity)
+    end
+    post bookings_path, params: { booking: slot.merge(cox_id: member.id) }
+    expect(Booking.sole.cox).to eq(member)
+  end
 
   it "requires a valid password to reach the booking form" do
     get new_booking_path
@@ -30,6 +77,40 @@ RSpec.describe "Booking access", type: :request do
 
     post bookings_path, params: { booking: slot.merge(requester_id: outsider.id, status: "approved") }
     expect(Booking.sole).to have_attributes(requester: member, status: "pending")
+  end
+
+  it "derives both timestamps from the selected Hong Kong date and preset" do
+    post sign_in_path, params: { email: member.email, password: "practice-password" }
+    custom = { starts_at: "2026-12-10T23:00", ends_at: "2026-12-11T01:00" }
+    [slot.merge(slot: "07:15"), slot.merge(date: "2026-02-30"), custom.merge(boat_id: boat.id)].each do |invalid|
+      expect { post bookings_path, params: { booking: invalid } }.not_to change(Booking, :count)
+      expect(response).to have_http_status(:unprocessable_entity)
+    end
+
+    post bookings_path, params: { booking: slot.merge(custom).merge(slot: "17:30") }
+    expect(Booking.sole).to have_attributes(starts_at: Time.iso8601("2026-12-10T17:30:00+08:00"),
+                                            ends_at: Time.iso8601("2026-12-10T19:00:00+08:00"))
+  end
+
+  it "prevents crew and captains from deciding another member's booking" do
+    booking = Booking.request(boat: boat, requester: outsider, participants: lineup(outsider).first(4), cox: lineup(outsider).last,
+                              starts_at: Time.iso8601("2026-12-10T10:00:00+08:00"),
+                              ends_at: Time.iso8601("2026-12-10T11:30:00+08:00"))
+    post sign_in_path, params: { email: member.email, password: "practice-password" }
+    %i[crew captain].each do |role|
+      member.update!(role: role)
+      patch review_booking_path(booking), params: { decision: "approved" }
+      expect(response).to have_http_status(:forbidden)
+      expect(booking.reload).to be_pending
+    end
+  end
+
+  it "prevents crew from forming groups or submitting requests" do
+    member.update!(role: :crew)
+    post sign_in_path, params: { email: member.email, password: "practice-password" }
+    get new_booking_path
+    expect(response).to redirect_to(bookings_path)
+    expect { post bookings_path, params: { booking: slot } }.not_to change(Booking, :count)
   end
 
   it "refuses booking submissions from coaches" do

@@ -1,4 +1,8 @@
 class Booking < ApplicationRecord
+  TIME_ZONE = "Hong Kong"
+  SLOT_LENGTH = 90.minutes
+
+  belongs_to :cox, class_name: "User", optional: true # Older requests have no recorded cox.
   belongs_to :boat
   belongs_to :requester, class_name: "User"
   has_many :booking_participants, dependent: :destroy
@@ -8,18 +12,39 @@ class Booking < ApplicationRecord
 
   validates :starts_at, :ends_at, presence: true
   validates :ends_at, comparison: { greater_than: :starts_at }, if: -> { starts_at && ends_at }
+  validate :preset_time_slot, if: -> { starts_at && ends_at && (new_record? || will_save_change_to_starts_at? || will_save_change_to_ends_at?) }
+  validates :starts_at, comparison: { greater_than_or_equal_to: -> { Time.current } }, on: :create, allow_nil: true
   validate :eligible_group, on: :create
   validate :available_slot, on: :create, if: -> { starts_at && ends_at && boat }
 
   scope :holding_slot, -> { where(status: [:pending, :approved]) }
 
-  def self.request(boat:, requester:, participants:, starts_at:, ends_at:)
+  def self.slots_on(date)
+    opens_at = Time.find_zone!(TIME_ZONE).local(date.year, date.month, date.day, 7)
+    closes_at = opens_at.change(hour: 19)
+    slots = []
+    start = opens_at
+    while start + SLOT_LENGTH <= closes_at
+      slots << (start...(start + SLOT_LENGTH))
+      start += SLOT_LENGTH
+    end
+    slots
+  end
+
+  def self.request(boat:, requester:, participants:, starts_at:, ends_at:, cox: nil)
     transaction do
       boat.lock!
-      group = User.where(id: ([requester] + participants).map(&:id)).order(:id).lock.to_a
-      booking = new(boat: boat, requester: requester, participants: group,
+      group = User.where(id: (participants + [requester, cox]).compact.map(&:id)).order(:id).lock.to_a
+      cox = group.find { |person| person.id == cox.id } if cox
+      rower_ids = participants.map(&:id)
+      booking = new(boat: boat, requester: group.find { |person| person.id == requester.id },
+                    cox: cox, participants: group.select { |person| rower_ids.include?(person.id) || person.id == cox&.id },
                     starts_at: starts_at, ends_at: ends_at)
-      booking.save
+      if rower_ids.include?(cox&.id) || rower_ids.uniq != rower_ids
+        booking.errors.add(:participants, "must occupy one seat each")
+      else
+        booking.save
+      end
       booking
     end
   end
@@ -36,11 +61,24 @@ class Booking < ApplicationRecord
 
   private
 
-  def eligible_group
-    return if requester&.college_id && participants.include?(requester) &&
-              participants.all? { |person| !person.coach? && person.college_id == requester.college_id }
+  def preset_time_slot
+    day = starts_at.in_time_zone(TIME_ZONE).to_date
+    return if self.class.slots_on(day).include?(starts_at...ends_at)
 
-    errors.add(:participants, "must be crew or captains from the requester's college")
+    errors.add(:base, "Choose a preset 90-minute time slot between 7:00 am and 7:00 pm.")
+  end
+
+  def eligible_group
+    errors.add(:requester, "must be a college captain") unless requester&.captain? && requester.college_id
+    unless cox&.captain? && cox.college_id == requester&.college_id && participants.include?(cox)
+      errors.add(:cox, "must be a captain from your college")
+    end
+    unless participants.all? { |person| !person.coach? && person.college_id == requester&.college_id }
+      errors.add(:participants, "must belong to the captain's college")
+    end
+    if boat && participants.count { |person| person != cox } != Boat::ROWERS.fetch(boat.boat_class)
+      errors.add(:participants, "must include exactly #{Boat::ROWERS.fetch(boat.boat_class)} rowers for a #{boat.boat_class}")
+    end
   end
 
   def available_slot

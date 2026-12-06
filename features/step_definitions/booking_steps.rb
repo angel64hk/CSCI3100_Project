@@ -1,7 +1,8 @@
-Given('Harbour College has crew members {string} and {string}') do |first, second|
+Given('Harbour College has captains {string} and {string}') do |first, second|
   college = College.create!(name: "Harbour College")
+  %w[Lee Jo Pat].each { |name| User.create!(name: name, role: :crew, college: college) }
   [first, second].each do |name|
-    User.create!(name: name, college: college, role: :crew,
+    User.create!(name: name, college: college, role: :captain,
                  email: "#{name.downcase}@example.test", password: "practice-password")
   end
 end
@@ -10,33 +11,56 @@ Given('a ready boat named {string}') do |name|
   Boat.create!(name: name, ready: true)
 end
 
-When('I sign in as {string}') do |name|
+Given('a coach named {string}') do |name|
+  User.create!(name: name, role: :coach, email: "#{name.downcase}@example.test", password: "practice-password")
+end
+
+def sign_in_as(name)
   visit root_path
   fill_in "Email", with: "#{name.downcase}@example.test"
   fill_in "Password", with: "practice-password"
   click_button "Sign in"
+end
+
+When('I sign in as {string}') do |name|
+  sign_in_as(name)
   expect(page).to have_css("h1", text: "My booking requests")
+end
+
+When('I sign in to review requests as {string}') do |name|
+  sign_in_as(name)
+  expect(page).to have_css("h1", text: "Pending booking requests")
+end
+
+When('I select {string} for {string}') do |decision, boat|
+  within("li.booking", text: boat) { click_button decision }
 end
 
 When('I sign out') do
   click_button "Sign out"
 end
 
-def submit_boat_request(boat, start_time, end_time, teammate: nil)
+def view_slots(boat, teammate: nil)
   click_link "Request a boat"
   select boat, from: "Boat"
-  fill_in "Start time", with: "2026-12-10T#{start_time}"
-  fill_in "End time", with: "2026-12-10T#{end_time}"
-  check teammate if teammate
+  if teammate
+    select teammate, from: "Cox"
+    %w[Mina Lee Jo Pat].each { |name| check name }
+  end
+  find("button[aria-label='Next month']").click
+  date = Time.find_zone!("Hong Kong").today.next_month.beginning_of_month
+  find("input[name='booking[date]'][value='#{date.iso8601}']").set(true)
+  click_button "Show available slots"
+end
+
+def submit_boat_request(boat, slot, teammate: nil)
+  view_slots(boat, teammate: teammate)
+  choose slot
   click_button "Submit request"
 end
 
-When('I request {string} from {string} to {string} with {string}') do |boat, start_time, end_time, teammate|
-  submit_boat_request(boat, start_time, end_time, teammate: teammate)
-end
-
-When('I request {string} from {string} to {string} on my own') do |boat, start_time, end_time|
-  submit_boat_request(boat, start_time, end_time)
+When('I request {string} for the {string} slot with {string}') do |boat, slot, teammate|
+  submit_boat_request(boat, slot, teammate: teammate)
 end
 
 Then('my requests show {string} as {string}') do |boat, status|
@@ -47,7 +71,8 @@ end
 Then('the booking belongs to {string} and includes {string} and {string}') do |owner, first, second|
   booking = Booking.sole
   expect(booking.requester.name).to eq(owner)
-  expect(booking.participants.pluck(:name)).to contain_exactly(first, second)
+  expect(booking.participants.pluck(:name)).to contain_exactly(first, second, "Lee", "Jo", "Pat")
+  expect(booking.cox.name).to eq(second)
 end
 
 Then('my requests show no bookings') do
@@ -63,4 +88,12 @@ Then('the only booking is the original request by {string}') do |name|
   expect(booking.requester.name).to eq(name)
   expect(booking).to be_pending
   expect(booking.starts_at.in_time_zone("Hong Kong").strftime("%H:%M")).to eq("10:00")
+end
+
+When('I view the slots for {string}') do |boat|
+  view_slots(boat)
+end
+
+Then('the {string} slot is unavailable') do |slot|
+  expect(page).to have_field(slot, disabled: true)
 end

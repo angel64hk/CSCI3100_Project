@@ -1,35 +1,44 @@
 class BookingsController < ApplicationController
   before_action :require_sign_in
-  before_action :require_rower, only: [:new, :create]
-  before_action :load_choices, only: [:new, :create]
   around_action :use_booking_time_zone
+  before_action :require_coach, only: :review
+  before_action :require_captain, only: [:new, :create]
+  before_action :prepare_form, only: [:new, :create]
 
   def index
-    @bookings = Booking.where(requester: current_user).includes(:boat, :participants)
-                       .order(starts_at: :desc, id: :desc)
+    if current_user.coach?
+      @bookings = Booking.pending.includes(:boat, :participants, requester: :college).order(:starts_at, :id)
+    else
+      @bookings = Booking.where(requester: current_user).includes(:boat, :participants)
+                         .order(starts_at: :desc, id: :desc)
+    end
+  end
+
+  def review
+    booking = Booking.find(params[:id])
+    if booking.decide(coach: current_user, decision: params[:decision])
+      notice = booking.approved? ? "Booking approved." : "Booking declined."
+      redirect_to bookings_path, status: :see_other, notice: notice
+    else
+      redirect_to bookings_path, status: :see_other, alert: booking.errors.full_messages.to_sentence
+    end
   end
 
   def new
-    @booking = Booking.new
   end
 
   def create
-    attributes = params.require(:booking).permit(:boat_id, :starts_at, :ends_at, participant_ids: [])
-    @booking = Booking.new(attributes.slice(:boat_id, :starts_at, :ends_at))
-    selected_ids = Array(attributes[:participant_ids]).map(&:to_s).compact_blank.uniq
-    participants = @teammates.where(id: selected_ids).to_a
-
+    slot = @slots.find { |period| period.begin.strftime("%H:%M") == @selected_start }
     @booking.errors.add(:boat, "must be selected") unless @booking.boat
-    if participants.map { |person| person.id.to_s }.sort != selected_ids.sort
+    @booking.errors.add(:base, "Choose a date on the calendar.") unless @date
+    @booking.errors.add(:base, "Choose one of the listed time slots.") unless slot
+    if @booking.participants.map { |person| person.id.to_s }.sort != @participant_ids.sort
       @booking.errors.add(:participants, "must be teammates from your college")
     end
-    if @booking.errors.any?
-      @booking.participants = participants
-      return render :new, status: :unprocessable_entity
-    end
+    return render :new, status: :unprocessable_entity if @booking.errors.any?
 
-    @booking = Booking.request(boat: @booking.boat, requester: current_user, participants: participants,
-                               starts_at: @booking.starts_at, ends_at: @booking.ends_at)
+    @booking = Booking.request(boat: @booking.boat, requester: current_user, participants: @booking.participants.to_a, cox: @cox,
+                               starts_at: slot.begin, ends_at: slot.end)
     if @booking.persisted?
       redirect_to bookings_path, status: :see_other, notice: "Booking request submitted."
     else
@@ -39,17 +48,47 @@ class BookingsController < ApplicationController
 
   private
 
-  def require_rower
-    redirect_to bookings_path, alert: "Only crew and captains can request a boat." if current_user.coach?
+  def require_coach
+    head :forbidden unless current_user.coach?
   end
 
-  def load_choices
+  def require_captain
+    redirect_to bookings_path, alert: "Only college captains can request a boat." unless current_user.captain?
+  end
+
+  def prepare_form
+    attributes = params.fetch(:booking, {}).permit(:boat_id, :date, :slot, :calendar_month, :cox_id, participant_ids: [])
     @boats = Boat.where(ready: true).order(:name, :id)
     @teammates = User.where(college_id: current_user.college_id, role: [:crew, :captain])
-                     .where.not(id: current_user.id).order(:name, :id)
+                     .order(:name, :id)
+    @participant_ids = Array(attributes[:participant_ids]).map(&:to_s).compact_blank.uniq
+    @captains = @teammates.captain
+    @cox = @captains.find_by(id: attributes[:cox_id]) if attributes[:cox_id].present?
+    @booking = Booking.new(cox: @cox, boat_id: attributes[:boat_id], participants: @teammates.where(id: @participant_ids))
+
+    @date = calendar_date(attributes[:date])
+    @month = (calendar_date(params[:month]) || @date || calendar_date(attributes[:calendar_month]) || Date.current).beginning_of_month
+    @selected_start = attributes[:slot]
+    @date = nil unless @date&.beginning_of_month == @month
+    @slots = @date ? Booking.slots_on(@date).select { |slot| slot.begin >= Time.current } : []
+    @busy_slots = []
+    return if @slots.empty? || !@booking.boat
+
+    crew_ids = [@cox&.id].compact + @booking.participants.map(&:id)
+    crew_bookings = BookingParticipant.where(user_id: crew_ids).select(:booking_id)
+    conflicts = Booking.where(boat_id: @booking.boat_id).or(Booking.where(id: crew_bookings))
+                       .holding_slot.where("starts_at < ? AND ends_at > ?", @slots.last.end, @slots.first.begin)
+                       .pluck(:starts_at, :ends_at)
+    @busy_slots = @slots.select { |slot| conflicts.any? { |start, finish| start < slot.end && finish > slot.begin } }
+  end
+
+  def calendar_date(value)
+    Date.iso8601(value) if value.is_a?(String) && value.match?(/\A\d{4}-\d{2}-\d{2}\z/)
+  rescue Date::Error
+    nil
   end
 
   def use_booking_time_zone(&action)
-    Time.use_zone("Hong Kong", &action)
+    Time.use_zone(Booking::TIME_ZONE, &action)
   end
 end

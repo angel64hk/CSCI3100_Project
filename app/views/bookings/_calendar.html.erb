@@ -1,0 +1,50 @@
+<fieldset class="schedule">
+  <legend>Booking date and time</legend>
+  <%= hidden_field_tag "booking[calendar_month]", @month.iso8601, id: nil %>
+
+  <div class="calendar">
+    <div class="month-navigation">
+      <%= button_tag "‹", name: "month", value: @month.prev_month.iso8601,
+                     formaction: booking_calendar_path, formnovalidate: true,
+                     class: "secondary", aria: { label: "Previous month" } %>
+      <strong id="calendar-month"><%= @month.strftime("%B %Y") %></strong>
+      <%= button_tag "›", name: "month", value: @month.next_month.iso8601,
+                     formaction: booking_calendar_path, formnovalidate: true,
+                     class: "secondary", aria: { label: "Next month" } %>
+    </div>
+    <div class="month-grid" role="group" aria-labelledby="calendar-month">
+      <% %w[Mon Tue Wed Thu Fri Sat Sun].each do |weekday| %>
+        <span class="weekday" aria-hidden="true"><%= weekday %></span>
+      <% end %>
+      <% (@month.cwday - 1).times do %><span aria-hidden="true"></span><% end %>
+      <% (@month..@month.end_of_month).each do |day| %>
+        <label class="calendar-choice">
+          <%= radio_button_tag "booking[date]", day.iso8601, day == @date && day >= Date.current, required: true, disabled: day < Date.current,
+                               data: { expires: day.tomorrow.beginning_of_day.iso8601 },
+                               aria: { label: day.strftime("%A, %-d %B %Y"), current: ("date" if day == Date.current) } %>
+          <span><%= day.day %></span>
+        </label>
+      <% end %>
+    </div>
+  </div>
+
+  <fieldset class="time-slots">
+    <legend>90-minute slots · Hong Kong time</legend>
+    <%= button_tag "Show available slots", type: :submit, formaction: booking_calendar_path, formnovalidate: true, class: "refresh-slots secondary" %>
+    <% if !@date || !@booking.boat %>
+      <p>Select a boat and a date to see time slots.</p>
+    <% elsif @slots.empty? %>
+      <p>No upcoming slots on this date.</p>
+    <% else %>
+    <div class="slot-grid">
+      <% @slots.each do |period| %>
+        <% start_value = period.begin.strftime("%H:%M") %>
+        <label class="calendar-choice">
+          <%= radio_button_tag "booking[slot]", start_value, start_value == @selected_start && !@busy_slots.include?(period), required: true, disabled: @busy_slots.include?(period), data: { starts: period.begin.iso8601 } %>
+          <span><%= period.begin.strftime("%-I:%M %p") %> – <%= period.end.strftime("%-I:%M %p") %></span>
+        </label>
+      <% end %>
+    </div>
+    <% end %>
+  </fieldset>
+</fieldset>

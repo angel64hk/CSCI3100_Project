@@ -10,13 +10,15 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_05_000000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_06_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
   create_table "boats", force: :cascade do |t|
     t.string "name", null: false
     t.boolean "ready", default: true, null: false
+    t.string "boat_class", default: "4+", null: false
+    t.check_constraint "boat_class::text = ANY (ARRAY['4+'::character varying, '8+'::character varying]::text[])", name: "boat_class_supported"
   end
 
   create_table "booking_participants", force: :cascade do |t|
@@ -35,10 +37,12 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_05_000000) do
     t.string "status", default: "pending", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "cox_id"
     t.index ["boat_id"], name: "index_bookings_on_boat_id"
+    t.index ["cox_id"], name: "index_bookings_on_cox_id"
     t.index ["requester_id"], name: "index_bookings_on_requester_id"
     t.check_constraint "ends_at > starts_at", name: "booking_time_order"
-    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'approved'::character varying, 'rejected'::character varying]::text[])", name: "booking_status"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'approved'::character varying::text, 'rejected'::character varying::text])", name: "booking_status"
   end
 
   create_table "colleges", force: :cascade do |t|
@@ -58,6 +62,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_05_000000) do
   add_foreign_key "booking_participants", "bookings"
   add_foreign_key "booking_participants", "users"
   add_foreign_key "bookings", "boats"
+  add_foreign_key "bookings", "users", column: "cox_id"
   add_foreign_key "bookings", "users", column: "requester_id"
   add_foreign_key "users", "colleges"
 end

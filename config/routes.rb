@@ -4,6 +4,9 @@ Rails.application.routes.draw do
   post "sign-in", to: "sessions#create"
   delete "sign-out", to: "sessions#destroy", as: :sign_out
 
-  resources :bookings, only: [:index, :new, :create]
+  post "bookings/calendar", to: "bookings#new", as: :booking_calendar
+  resources :bookings, only: [:index, :new, :create] do
+    patch :review, on: :member
+  end
   root "bookings#index"
 end

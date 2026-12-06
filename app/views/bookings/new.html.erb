@@ -1,5 +1,6 @@
 <%= link_to "My booking requests", bookings_path %>
 <h1>Request a boat</h1>
+<%= javascript_include_tag "booking_calendar", defer: true %>
 <% if @booking.errors.any? %>
   <ul class="error" role="alert">
     <% @booking.errors.full_messages.each do |message| %><li><%= message %></li><% end %>
@@ -8,22 +9,18 @@
 <% if @boats.empty? %>
   <p>No boats are ready for booking.</p>
 <% else %>
-  <%= form_with model: @booking, class: "stack" do |form| %>
+  <%= form_with model: @booking, url: bookings_path, authenticity_token: form_authenticity_token, class: "stack booking-form" do |form| %>
     <div>
       <%= form.label :boat_id, "Boat" %>
-      <%= form.collection_select :boat_id, @boats, :id, :name, { prompt: "Select a boat" }, required: true %>
+      <%= form.collection_select :boat_id, @boats, :id, :display_name, { prompt: "Select a boat" }, required: true %>
     </div>
+    <%= render "calendar" %>
     <fieldset>
-      <legend>Booking time (Hong Kong)</legend>
-      <%= form.label :starts_at, "Start time" %>
-      <%= form.datetime_local_field :starts_at, required: true, step: 60 %>
-      <%= form.label :ends_at, "End time" %>
-      <%= form.datetime_local_field :ends_at, required: true, step: 60 %>
-    </fieldset>
-    <fieldset>
-      <legend>Participants</legend>
-      <p>You are included in this booking.</p>
-      <%= form.collection_check_boxes :participant_ids, @teammates, :id, :name do |option| %>
+      <legend>Lineup</legend>
+      <%= form.label :cox_id, "Cox" %>
+      <%= form.collection_select :cox_id, @captains, :id, :name, { prompt: "Select a college captain" }, required: true %>
+      <p>Select four rowers for a 4+ or eight for an 8+. You can take one seat yourself.</p>
+      <%= form.collection_check_boxes :participant_ids, @teammates, :id, :name, { checked: @participant_ids } do |option| %>
         <%= option.label(class: "choice") { option.check_box + " " + option.text } %>
       <% end %>
     </fieldset>

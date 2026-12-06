@@ -17,7 +17,7 @@ a { color: #105f61; }
 .stack { display: grid; gap: 1rem; max-width: 32rem; }
 label, legend { display: block; font-weight: 600; }
 input, select, button { font: inherit; }
-input:not([type="checkbox"], [type="submit"], [type="hidden"]), select {
+input:not([type="checkbox"], [type="radio"], [type="submit"], [type="hidden"]), select {
   width: 100%; border: 1px solid #849c9d; border-radius: .35rem; padding: .55rem; background: white;
 }
 fieldset { min-width: 0; border: 1px solid #cddbd9; border-radius: .4rem; padding: .85rem 1rem; }
@@ -37,3 +37,43 @@ input[type="submit"], button, .action {
 .error { color: #852d28; }
 .notice { color: #215f46; }
 :focus-visible { outline: 3px solid #276bba; outline-offset: 2px; }
+
+.booking-form { max-width: 40rem; }
+.schedule { background: white; padding: 1rem; }
+.calendar { max-width: 26rem; margin: 0 auto; }
+.month-navigation {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center;
+  gap: .75rem; text-align: center; margin-bottom: .75rem;
+}
+.month-navigation strong { font-size: 1.1rem; }
+.month-navigation button { min-width: 2.6rem; line-height: 1; font-size: 1.4rem; }
+.month-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .2rem; }
+.weekday { text-align: center; font-size: .8rem; color: #4b6669; padding: .25rem 0; }
+.schedule .calendar-choice { position: relative; margin: 0; font-weight: 500; cursor: pointer; }
+.calendar-choice input {
+  position: absolute; width: 1px; height: 1px; margin: 0;
+  clip-path: inset(50%); overflow: hidden;
+}
+.calendar-choice span {
+  display: grid; place-items: center; min-height: 2.65rem;
+  border: 1px solid transparent; border-radius: .35rem;
+}
+.calendar-choice input[aria-current="date"] + span { border-color: #789893; }
+.calendar-choice:hover span { background: #e8f2ef; }
+.calendar-choice input:checked + span { background: #105f61; border-color: #105f61; color: white; font-weight: 700; }
+.calendar-choice input:focus-visible + span { outline: 3px solid #276bba; outline-offset: 1px; }
+.time-slots { border: 0; padding: 0; margin: 1.4rem 0 0; }
+.time-slots legend { padding: 0; margin-bottom: .5rem; }
+.slot-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
+.slot-grid span { border-color: #baccc8; font-size: .95rem; text-align: center; }
+@media (max-width: 30rem) {
+  .schedule { padding: .65rem; }
+  .slot-grid span { font-size: .85rem; }
+  .month-grid { gap: 0; }
+}
+
+.calendar-choice input:disabled + span {
+  background: #eceeed; color: #66716d; border-color: transparent; cursor: not-allowed;
+  text-decoration: line-through;
+}
+.booking-form.enhanced .refresh-slots, .calendar-choice[hidden] { display: none; }

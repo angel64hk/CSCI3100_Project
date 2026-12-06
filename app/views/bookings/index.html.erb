@@ -1,17 +1,27 @@
-<h1>My booking requests</h1>
-<% unless current_user.coach? %>
+<h1><%= current_user.coach? ? "Pending booking requests" : "My booking requests" %></h1>
+<% if current_user.captain? %>
   <%= link_to "Request a boat", new_booking_path, class: "action" %>
 <% end %>
 
 <% if @bookings.empty? %>
-  <p>You have no booking requests yet.</p>
+  <p><%= current_user.coach? ? "No booking requests are waiting for review." : "You have no booking requests yet." %></p>
 <% else %>
   <ul class="bookings">
     <% @bookings.each do |booking| %>
       <li class="booking">
-        <h2><%= booking.boat.name %> <small><%= booking.status.humanize %></small></h2>
+        <h2><%= booking.boat.display_name %> <small><%= booking.rejected? ? "Declined" : booking.status.humanize %></small></h2>
         <p><%= booking.starts_at.strftime("%d %b %Y, %H:%M") %> – <%= booking.ends_at.strftime("%d %b %Y, %H:%M %Z") %></p>
-        <p>Crew: <%= booking.participants.map(&:name).sort.join(", ") %></p>
+        <% if current_user.coach? %>
+          <p>Requested by <%= booking.requester.name %> · <%= booking.requester.college&.name %></p>
+        <% end %>
+        <% if booking.cox %><p>Cox: <%= booking.cox.name %></p><% end %>
+        <p>Crew: <%= booking.participants.reject { |person| person.id == booking.cox_id }.map(&:name).sort.join(", ") %></p>
+        <% if current_user.coach? %>
+          <%= form_with url: review_booking_path(booking), method: :patch do %>
+            <%= button_tag "Approve", name: "decision", value: "approved" %>
+            <%= button_tag "Decline", name: "decision", value: "rejected", class: "secondary" %>
+          <% end %>
+        <% end %>
       </li>
     <% end %>
   </ul>
