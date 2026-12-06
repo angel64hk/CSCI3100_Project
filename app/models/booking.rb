@@ -3,6 +3,7 @@ class Booking < ApplicationRecord
   SLOT_LENGTH = 90.minutes
 
   belongs_to :cox, class_name: "User", optional: true # Older requests have no recorded cox.
+  belongs_to :reviewer, class_name: "User", optional: true
   belongs_to :boat
   belongs_to :requester, class_name: "User"
   has_many :booking_participants, dependent: :destroy
@@ -55,7 +56,7 @@ class Booking < ApplicationRecord
       errors.add(:base, "Only a coach can review bookings") unless coach.coach?
       errors.add(:status, "has already been decided") unless pending?
       errors.add(:status, "must be approved or rejected") unless %w[approved rejected].include?(decision)
-      errors.empty? && update(status: decision)
+      errors.empty? && update(status: decision, reviewer: coach, reviewed_at: Time.current)
     end
   end
 

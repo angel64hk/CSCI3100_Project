@@ -23,6 +23,9 @@ RSpec.describe Booking do
     expect(request).to be_pending
     expect(request_booking(requester: other_member)).not_to be_persisted
     expect(request.decide(coach: coach, decision: "rejected")).to be(true)
+    expect(request.reload).to have_attributes(reviewer: coach, reviewed_at: Time.current)
+    expect(request.decide(coach: coach, decision: "approved")).to be(false)
+    expect(request.reload).to be_rejected
     expect(request_booking(requester: other_member)).to be_persisted
   end
 

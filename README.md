@@ -43,6 +43,12 @@ ROWING_COACH_PASSWORD='your-local-coach-password' bin/rails db:seed
 
 Sign out of the captain account and sign in as `coach@example.test`. The **Pending booking requests** page lists requests from every college. Select **Approve** to reserve the slot or **Decline** to release it. The requester can see the decision in **My booking requests**. Running the coach seed again sets a new password for the demo coach.
 
-Training, maintenance screens and deployment are pending.
+Open **Status history** on a request to see when it was submitted and who reviewed it. Coaches can access completed decisions under **Reviewed requests**.
+
+## Boat condition
+
+Every signed-in user can open **Boat status**. A crew member can report a problem with a ready boat by entering a maintenance note. Submitting the report marks the boat as requiring maintenance and removes it from the booking form. To provision the local crew login, run `ROWING_DEMO_PASSWORD='your-local-crew-password' bin/rails db:seed` and sign in as `crew@example.test`.
+
+Maintenance duty assignment and completion, training, and deployment are pending.
 
 AI assistance was used to review the proposal, scaffold the Rails application and implement the booking model, web flow and tests.

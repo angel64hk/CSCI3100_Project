@@ -8,5 +8,8 @@ Rails.application.routes.draw do
   resources :bookings, only: [:index, :new, :create] do
     patch :review, on: :member
   end
+  resources :boats, only: :index do
+    post :report, on: :member
+  end
   root "bookings#index"
 end

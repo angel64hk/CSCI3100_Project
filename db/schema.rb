@@ -10,9 +10,19 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_06_000000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_06_010000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
+
+  create_table "boat_reports", force: :cascade do |t|
+    t.bigint "boat_id", null: false
+    t.bigint "reporter_id", null: false
+    t.text "note", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["boat_id"], name: "index_boat_reports_on_boat_id"
+    t.index ["reporter_id"], name: "index_boat_reports_on_reporter_id"
+  end
 
   create_table "boats", force: :cascade do |t|
     t.string "name", null: false
@@ -37,6 +47,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_06_000000) do
     t.string "status", default: "pending", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "reviewer_id"
+    t.datetime "reviewed_at"
+    t.index ["reviewer_id"], name: "index_bookings_on_reviewer_id"
     t.bigint "cox_id"
     t.index ["boat_id"], name: "index_bookings_on_boat_id"
     t.index ["cox_id"], name: "index_bookings_on_cox_id"
@@ -59,6 +72,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_06_000000) do
     t.index ["email"], name: "index_users_on_email", unique: true
   end
 
+  add_foreign_key "boat_reports", "boats"
+  add_foreign_key "boat_reports", "users", column: "reporter_id"
+  add_foreign_key "bookings", "users", column: "reviewer_id"
   add_foreign_key "booking_participants", "bookings"
   add_foreign_key "booking_participants", "users"
   add_foreign_key "bookings", "boats"
