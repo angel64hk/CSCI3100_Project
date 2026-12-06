@@ -13,7 +13,6 @@
       <% end %>
       <p><%= event.starts_at.strftime("%d %b %Y, %H:%M") %> – <%= event.ends_at.strftime("%d %b %Y, %H:%M") %></p>
       <% if plan && current_user.coach? %>
-        <p>Coach: <%= event.coach.name %></p>
         <p>Assigned to: <%= event.athletes.map(&:name).sort.to_sentence %></p>
       <% end %>
       <% if assignment && event.ends_at <= Time.current %>

@@ -7,7 +7,7 @@ class TrainingPlansController < ApplicationController
   def index
     bookings = Booking.approved.where(cancelling_plan_id: nil).includes(:boat)
     if current_user.coach?
-      plans = TrainingPlan.includes(:coach, :athletes)
+      plans = TrainingPlan.includes(:athletes)
     else
       assignments = TrainingAssignment.where(user: current_user).preload(:training_plan).to_a
       @assignments = assignments.index_by(&:training_plan_id)
