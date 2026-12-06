@@ -2,7 +2,7 @@ class BoatsController < ApplicationController
   before_action :require_sign_in
 
   def index
-    @boats = Boat.order(:name)
+    @boats = Boat.preload(boat_reports: :reporter).order(:name)
   end
 
   def report

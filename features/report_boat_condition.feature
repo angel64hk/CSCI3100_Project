@@ -9,5 +9,8 @@ Feature: Report a boat that requires maintenance
     And I sign in as "Mina"
     And I open the boat status page
     Then I see "Maintenance required"
+    When I open the maintenance reports for "Kingfisher"
+    Then I see "Damaged foot stretcher"
+    And I see "Rae"
     When I open the booking form
     Then I see "No boats are ready for booking."

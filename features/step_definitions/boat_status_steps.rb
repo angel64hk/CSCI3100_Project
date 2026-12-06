@@ -21,3 +21,7 @@ When('I open the booking form') do
   click_link "Rowing Team Bookings"
   click_link "Request a boat"
 end
+
+When('I open the maintenance reports for {string}') do |boat|
+  within("li.booking", text: boat) { find("summary", text: "Maintenance reports").click }
+end
