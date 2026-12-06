@@ -3,6 +3,7 @@ class Booking < ApplicationRecord
   SLOT_LENGTH = 90.minutes
 
   belongs_to :cox, class_name: "User", optional: true # Older requests have no recorded cox.
+  belongs_to :reviewer, class_name: "User", optional: true
   belongs_to :boat
   belongs_to :requester, class_name: "User"
   has_many :booking_participants, dependent: :destroy
@@ -18,6 +19,17 @@ class Booking < ApplicationRecord
   validate :available_slot, on: :create, if: -> { starts_at && ends_at && boat }
 
   scope :holding_slot, -> { where(status: [:pending, :approved]) }
+
+  scope :awaiting_review, -> { pending.where("ends_at >= ?", Time.current) }
+  scope :expired, -> { where.not(status: :approved).where("ends_at < ?", Time.current) }
+
+  def expired?(at: Time.current)
+    !approved? && ends_at.present? && ends_at < at
+  end
+
+  def current_status
+    expired? ? "expired" : status
+  end
 
   def self.slots_on(date)
     opens_at = Time.find_zone!(TIME_ZONE).local(date.year, date.month, date.day, 7)
@@ -51,11 +63,13 @@ class Booking < ApplicationRecord
 
   def decide(coach:, decision:)
     with_lock do
+      decision_time = Time.current
       errors.clear
+      errors.add(:base, "This booking has expired.") if expired?(at: decision_time)
       errors.add(:base, "Only a coach can review bookings") unless coach.coach?
       errors.add(:status, "has already been decided") unless pending?
       errors.add(:status, "must be approved or rejected") unless %w[approved rejected].include?(decision)
-      errors.empty? && update(status: decision)
+      errors.empty? && update(status: decision, reviewer: coach, reviewed_at: decision_time)
     end
   end
 

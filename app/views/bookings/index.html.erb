@@ -1,22 +1,56 @@
-<h1><%= current_user.coach? ? "Pending booking requests" : "My booking requests" %></h1>
+<% now = Time.current %>
+<% next_end = @bookings.reject(&:approved?).map(&:ends_at).select { |time| time >= now }.min %>
+<% if next_end %>
+  <% content_for :head do %>
+    <meta http-equiv="refresh" content="<%= (next_end - now).ceil + 1 %>">
+  <% end %>
+<% end %>
+<h1><%= @heading || "My booking requests" %></h1>
+<% if current_user.coach? %>
+  <%= link_to "Pending requests", bookings_path %> ·
+  <%= link_to "Reviewed requests", bookings_path(view: "reviewed") %> ·
+  <%= link_to "Expired requests", bookings_path(view: "expired") %>
+<% end %>
 <% if current_user.captain? %>
   <%= link_to "Request a boat", new_booking_path, class: "action" %>
 <% end %>
 
 <% if @bookings.empty? %>
-  <p><%= current_user.coach? ? "No booking requests are waiting for review." : "You have no booking requests yet." %></p>
+  <p><%= @empty_message || "You have no booking requests yet." %></p>
 <% else %>
   <ul class="bookings">
     <% @bookings.each do |booking| %>
       <li class="booking">
-        <h2><%= booking.boat.display_name %> <small><%= booking.rejected? ? "Declined" : booking.status.humanize %></small></h2>
+        <% status = booking.current_status %>
+        <h2>
+          <%= booking.boat.display_name %>
+          <small class="booking-status booking-status--<%= status %>"><%= status == "rejected" ? "Declined" : status.humanize %></small>
+        </h2>
         <p><%= booking.starts_at.strftime("%d %b %Y, %H:%M") %> – <%= booking.ends_at.strftime("%d %b %Y, %H:%M %Z") %></p>
         <% if current_user.coach? %>
           <p>Requested by <%= booking.requester.name %> · <%= booking.requester.college&.name %></p>
         <% end %>
         <% if booking.cox %><p>Cox: <%= booking.cox.name %></p><% end %>
         <p>Crew: <%= booking.participants.reject { |person| person.id == booking.cox_id }.map(&:name).sort.join(", ") %></p>
-        <% if current_user.coach? %>
+        <details>
+          <summary>Status history</summary>
+          <ol>
+            <li>Submitted as pending by <%= booking.requester.name %> · <%= booking.created_at.strftime("%d %b %Y, %H:%M %Z") %></li>
+            <% unless booking.pending? %>
+              <li><%= booking.approved? ? "Approved" : "Declined" %>
+                <% if booking.reviewed_at %>
+                  by <%= booking.reviewer.name %> · <%= booking.reviewed_at.strftime("%d %b %Y, %H:%M %Z") %>
+                <% else %>
+                  · Reviewer and decision time were not recorded for this earlier booking.
+                <% end %>
+              </li>
+            <% end %>
+            <% if booking.expired? %>
+              <li>Expired · <%= booking.ends_at.strftime("%d %b %Y, %H:%M %Z") %></li>
+            <% end %>
+          </ol>
+        </details>
+        <% if current_user.coach? && booking.pending? && !booking.expired? %>
           <%= form_with url: review_booking_path(booking), method: :patch do %>
             <%= button_tag "Approve", name: "decision", value: "approved" %>
             <%= button_tag "Decline", name: "decision", value: "rejected", class: "secondary" %>

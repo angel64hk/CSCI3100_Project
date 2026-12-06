@@ -7,7 +7,15 @@ class BookingsController < ApplicationController
 
   def index
     if current_user.coach?
-      @bookings = Booking.pending.includes(:boat, :participants, requester: :college).order(:starts_at, :id)
+      scope, @heading, @empty_message = case params[:view]
+      when "expired"
+        [Booking.expired, "Expired booking requests", "No expired requests."]
+      when "reviewed"
+        [Booking.where(status: [:approved, :rejected]), "Reviewed booking requests", "No reviewed requests yet."]
+      else
+        [Booking.awaiting_review, "Pending booking requests", "No booking requests are waiting for review."]
+      end
+      @bookings = scope.includes(:boat, :cox, :participants, :reviewer, requester: :college).order(:starts_at, :id)
     else
       @bookings = Booking.where(requester: current_user).includes(:boat, :participants)
                          .order(starts_at: :desc, id: :desc)
