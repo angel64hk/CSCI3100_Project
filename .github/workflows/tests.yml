@@ -1,4 +1,8 @@
-name: Rails testsnnon: [push, pull_request]nnpermissions:
+name: Rails tests
+
+on: [push, pull_request]
+
+permissions:
   contents: read
 jobs:
   test:
