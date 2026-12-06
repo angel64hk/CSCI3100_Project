@@ -17,6 +17,7 @@ end
 
 def sign_in_as(name)
   visit root_path
+  click_link "Sign in"
   fill_in "Email", with: "#{name.downcase}@example.test"
   fill_in "Password", with: "practice-password"
   click_button "Sign in"
@@ -24,11 +25,13 @@ end
 
 When('I sign in as {string}') do |name|
   sign_in_as(name)
+  click_link "Booking requests"
   expect(page).to have_css("h1", text: "My booking requests")
 end
 
 When('I sign in to review requests as {string}') do |name|
   sign_in_as(name)
+  click_link "Booking requests"
   expect(page).to have_css("h1", text: "Pending booking requests")
 end
 

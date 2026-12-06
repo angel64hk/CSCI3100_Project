@@ -18,7 +18,9 @@ class BookingsController < ApplicationController
       @bookings = scope.includes(:cancelling_plan, :boat, :cox, :participants, :reviewer, requester: :college).order(:starts_at, :id)
     else
       @bookings = Booking.where(requester: current_user).includes(:cancelling_plan, :boat, :participants)
-                         .order(starts_at: :desc, id: :desc)
+                         .order(starts_at: :desc, id: :desc).to_a
+      unread = @bookings.select(&:decision_unread?)
+      Booking.where(id: unread.map(&:id)).update_all(decision_unread: false) if unread.any?
     end
   end
 

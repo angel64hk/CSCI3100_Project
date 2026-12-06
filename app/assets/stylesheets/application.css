@@ -8,7 +8,14 @@
 body { margin: 0; line-height: 1.55; }
 header { border-bottom: 1px solid #cddbd9; background: white; }
 nav, main { max-width: 54rem; margin: auto; padding: 1rem clamp(1rem, 4vw, 3rem); }
-nav { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; }
+nav { max-width: none; display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; }
+.nav-links, .nav-account { display: flex; align-items: center; gap: 1rem; }
+.nav-links { flex-wrap: wrap; }
+.nav-account { margin-left: auto; }
+.home-links { display: grid; gap: .8rem; justify-items: start; }
+@media (max-width: 48rem) {
+  .nav-links { order: 1; flex-basis: 100%; }
+}
 .brand { margin-right: auto; font-weight: 700; text-decoration: none; }
 .notification-dot, .maintenance-dot {
   display: inline-block;

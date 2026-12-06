@@ -20,5 +20,5 @@ Rails.application.routes.draw do
       patch :restore
     end
   end
-  root "bookings#index"
+  root "home#index"
 end

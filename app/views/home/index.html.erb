@@ -1,0 +1,17 @@
+<h1>Rowing team management</h1>
+<% if current_user %>
+  <div class="home-links">
+    <% if current_user.coach? %>
+      <%= link_to "Review boat requests", bookings_path %>
+      <%= link_to "Assign training", new_training_plan_path %>
+    <% elsif current_user.captain? %>
+      <%= link_to "Request a boat", new_booking_path %>
+      <%= link_to "View my requests", bookings_path %>
+    <% end %>
+    <%= link_to "View training schedule", training_plans_path %>
+    <%= link_to "Check boat condition", boats_path %>
+  </div>
+<% else %>
+  <p>Manage rowing sessions, boat bookings and maintenance across CUHK colleges.</p>
+  <%= link_to "Sign in", sign_in_path, class: "action" %>
+<% end %>

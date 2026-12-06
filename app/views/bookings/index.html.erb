@@ -25,6 +25,11 @@
         <h2>
           <%= booking.boat.display_name %>
           <small class="booking-status booking-status--<%= status %>"><%= status == "rejected" ? "Declined" : status.humanize %></small>
+          <% if current_user.coach? && status == "pending" %>
+            <span class="notification-dot" role="img" aria-label="Awaiting your review"></span>
+          <% elsif !current_user.coach? && booking.decision_unread? %>
+            <span class="notification-dot" role="img" aria-label="Updated booking status"></span>
+          <% end %>
         </h2>
         <p><%= booking.starts_at.strftime("%d %b %Y, %H:%M") %> – <%= booking.ends_at.strftime("%d %b %Y, %H:%M") %></p>
         <% if current_user.coach? %>

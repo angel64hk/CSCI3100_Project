@@ -73,7 +73,7 @@ class Booking < ApplicationRecord
       errors.add(:base, "Only a coach can review bookings") unless coach.coach?
       errors.add(:status, "has already been decided") unless pending?
       errors.add(:status, "must be approved or rejected") unless %w[approved rejected].include?(decision)
-      errors.empty? && update(status: decision, reviewer: coach, reviewed_at: decision_time)
+      errors.empty? && update(status: decision, decision_unread: true, reviewer: coach, reviewed_at: decision_time)
     end
   end
 
