@@ -10,6 +10,14 @@ header { border-bottom: 1px solid #cddbd9; background: white; }
 nav, main { max-width: 54rem; margin: auto; padding: 1rem clamp(1rem, 4vw, 3rem); }
 nav { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; }
 .brand { margin-right: auto; font-weight: 700; text-decoration: none; }
+.maintenance-dot {
+  display: inline-block;
+  width: .55rem;
+  height: .55rem;
+  border-radius: 50%;
+  background: #b53039;
+  vertical-align: super;
+}
 main { padding-top: 2rem; padding-bottom: 3rem; }
 h1 { line-height: 1.2; margin: 0.6rem 0 1.25rem; }
 h2 { font-size: 1.15rem; margin: 0; }

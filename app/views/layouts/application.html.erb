@@ -13,7 +13,12 @@
       <nav aria-label="Main navigation">
         <%= link_to "Rowing Team Bookings", root_path, class: "brand" %>
         <% if current_user %>
-          <%= link_to "Boat status", boats_path %>
+          <%= link_to boats_path do %>
+            Boat status
+            <% if BoatReport.action_required_for?(current_user) %>
+              <span class="maintenance-dot" role="img" aria-label="Maintenance action required" title="Maintenance action required"></span>
+            <% end %>
+          <% end %>
           <span><%= current_user.name %></span>
           <%= button_to "Sign out", sign_out_path, method: :delete, class: "secondary" %>
         <% end %>

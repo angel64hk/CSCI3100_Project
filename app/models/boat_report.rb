@@ -5,6 +5,17 @@ class BoatReport < ApplicationRecord
   belongs_to :assigned_by, class_name: "User", optional: true
   validates :note, presence: true
 
+  def self.action_required_for?(user)
+    open_reports = joins(:boat).where(boats: { ready: false }, restored_at: nil)
+    if user.coach?
+      open_reports.where(captain_id: nil).or(open_reports.where.not(completed_at: nil)).exists?
+    elsif user.captain?
+      open_reports.exists?(captain_id: user.id, completed_at: nil)
+    else
+      false
+    end
+  end
+
   def self.submit(boat:, reporter:, note:)
     boat.with_lock do
       report = new(boat: boat, reporter: reporter, note: note)
