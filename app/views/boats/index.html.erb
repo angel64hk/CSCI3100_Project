@@ -5,6 +5,18 @@
     <li class="booking">
       <h2><%= boat.display_name %></h2>
       <p><%= boat.ready? ? "Ready to use" : "Maintenance required" %></p>
+      <% if current_user.can_report_boat? && boat.ready? %>
+        <details>
+          <summary>Report a problem</summary>
+          <%= form_with url: report_boat_path(boat), class: "stack" do |form| %>
+            <div>
+              <%= form.label :note, "What needs attention?", for: dom_id(boat, :note) %>
+              <%= form.text_area :note, id: dom_id(boat, :note), required: true %>
+            </div>
+            <%= form.submit "Report maintenance required" %>
+          <% end %>
+        </details>
+      <% end %>
       <% if boat.boat_reports.any? %>
         <details <%= "open" unless boat.ready? %>>
           <summary>Maintenance reports (<%= boat.boat_reports.size %>)</summary>
@@ -18,18 +30,6 @@
               </li>
             <% end %>
           </ol>
-        </details>
-      <% end %>
-      <% if current_user.can_report_boat? && boat.ready? %>
-        <details>
-          <summary>Report a problem</summary>
-          <%= form_with url: report_boat_path(boat), class: "stack" do |form| %>
-            <div>
-              <%= form.label :note, "What needs attention?", for: dom_id(boat, :note) %>
-              <%= form.text_area :note, id: dom_id(boat, :note), required: true %>
-            </div>
-            <%= form.submit "Report maintenance required" %>
-          <% end %>
         </details>
       <% end %>
     </li>

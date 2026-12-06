@@ -7,11 +7,11 @@ Given('a crew member named {string} and a captain named {string} from Shaw Colle
 end
 
 When('I open the boat status page') do
-  click_link "Boat status"
+  open_menu_link "Boat status"
 end
 
 When('I report {string} on the boat status page') do |note|
-  click_link "Boat status"
+  open_menu_link "Boat status"
   find("summary", text: "Report a problem").click
   fill_in "What needs attention?", with: note
   click_button "Report maintenance required"

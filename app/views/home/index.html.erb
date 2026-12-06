@@ -1,21 +1,17 @@
-<% if current_user&.coach? %>
-  <% primary_label, primary_path = "Review boat requests", bookings_path %>
-<% elsif current_user&.captain? %>
-  <% primary_label, primary_path = "Request a boat", new_booking_path %>
-<% elsif current_user %>
-  <% primary_label, primary_path = "View training schedule", training_plans_path %>
-<% else %>
-  <% primary_label, primary_path = "Sign in", sign_in_path %>
-<% end %>
-
 <section class="rowing-hero" aria-labelledby="home-title">
   <%= image_tag "rowing-home.jpg", alt: "", class: "rowing-hero-photo", fetchpriority: "high" %>
   <div class="rowing-hero-copy">
-    <p class="rowing-club">CUHK · Intercollegiate rowing</p>
+    <p class="rowing-club">CUHK Rowing Team</p>
     <h1 id="home-title">Rowing team<br><em>management</em></h1>
     <p class="rowing-intro">Boat bookings, training sessions and fleet maintenance for CUHK college teams.</p>
-    <%= link_to primary_path, class: "rowing-primary" do %>
-      <%= primary_label %> <span aria-hidden="true">→</span>
+    <% if current_user&.coach? %>
+      <%= link_to bookings_path, class: "rowing-primary" do %>
+        Booking Request <%= notification_dot(navigation_notifications[:bookings]) %>
+      <% end %>
+    <% elsif current_user&.captain? %>
+      <%= link_to "Request a boat", new_booking_path, class: "rowing-primary" %>
+    <% elsif !current_user %>
+      <%= link_to "Sign in", sign_in_path, class: "rowing-primary" %>
     <% end %>
   </div>
 </section>
@@ -24,15 +20,15 @@
   <section class="rowing-workspace" aria-labelledby="workspace-title">
     <h2 id="workspace-title">Team workspace</h2>
     <div class="rowing-actions">
-      <% if current_user.coach? %>
-        <%= link_to "Assign training", new_training_plan_path %>
-      <% elsif current_user.captain? %>
-        <%= link_to "View my requests", bookings_path %>
+      <%= link_to bookings_path do %>
+        <span>Boat Request <%= notification_dot(navigation_notifications[:bookings]) %></span>
       <% end %>
-      <% unless current_user.crew? %>
-        <%= link_to "View training schedule", training_plans_path %>
+      <%= link_to training_plans_path do %>
+        <span>Training Schedule / Feedback on Training <%= notification_dot(navigation_notifications[:training]) %></span>
       <% end %>
-      <%= link_to "Check boat condition", boats_path %>
+      <%= link_to boats_path do %>
+        <span>Boat Status <%= notification_dot(navigation_notifications[:boats]) %></span>
+      <% end %>
     </div>
   </section>
 <% end %>

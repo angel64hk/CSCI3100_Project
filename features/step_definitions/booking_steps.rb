@@ -1,3 +1,10 @@
+def open_menu_link(label)
+  within(".side-menu") do
+    find("summary").click unless find(:xpath, ".")[:open]
+    click_link label
+  end
+end
+
 Given('Harbour College has captains {string} and {string}') do |first, second|
   college = College.create!(name: "Harbour College")
   %w[Lee Jo Pat].each { |name| User.create!(name: name, role: :crew, college: college) }
@@ -25,13 +32,13 @@ end
 
 When('I sign in as {string}') do |name|
   sign_in_as(name)
-  click_link "Booking requests"
+  open_menu_link "Booking requests"
   expect(page).to have_css("h1", text: "My booking requests")
 end
 
 When('I sign in to review requests as {string}') do |name|
   sign_in_as(name)
-  click_link "Booking requests"
+  open_menu_link "Booking requests"
   expect(page).to have_css("h1", text: "Pending booking requests")
 end
 

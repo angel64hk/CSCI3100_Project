@@ -116,6 +116,8 @@ RSpec.describe "Booking access", type: :request do
       post sign_in_path, params: { email: coach.email, password: "practice-password" }
       get root_path
       expect(response.parsed_body.at_css("nav [aria-label='Requests awaiting review']")).to be_present
+      expect(response.parsed_body.at_css(".side-menu summary .notification-dot")).to be_present
+      expect(response.parsed_body.at_css(".rowing-actions a[href='#{bookings_path}'] .notification-dot")).to be_present
       get bookings_path
       expect(response.parsed_body.at_css(".booking h2 [aria-label='Awaiting your review']")).to be_present
       patch review_booking_path(booking), params: { decision: decision }

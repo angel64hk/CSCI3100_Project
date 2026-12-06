@@ -9,12 +9,27 @@ body { margin: 0; line-height: 1.55; }
 header { border-bottom: 1px solid #cddbd9; background: white; }
 nav, main { max-width: 54rem; margin: auto; padding: 1rem clamp(1rem, 4vw, 3rem); }
 nav { max-width: none; display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; }
-.nav-links, .nav-account { display: flex; align-items: center; gap: 1rem; }
-.nav-links { flex-wrap: wrap; }
-.nav-account { margin-left: auto; }
-@media (max-width: 48rem) {
-  .nav-links { order: 1; flex-basis: 100%; }
+.nav-account { display: flex; align-items: center; gap: 1rem; margin-left: auto; }
+header nav { position: relative; }
+.side-menu summary {
+  position: relative; display: grid; place-items: center; width: 2.75rem; height: 2.75rem;
+  cursor: pointer; list-style: none; font-size: 1.4rem; color: #105f61;
+  border-radius: .35rem; background: #edf4f1;
 }
+.side-menu summary::-webkit-details-marker { display: none; }
+.side-menu summary .notification-dot { position: absolute; top: .2rem; right: .2rem; }
+.side-menu-links {
+  position: absolute; z-index: 5; top: 100%; left: 0;
+  width: min(17rem, 90vw); height: calc(100dvh - 5rem); overflow: auto;
+  padding: 1rem; background: white; border: 1px solid #cddbd9;
+  box-shadow: .35rem .5rem 1rem #16364117;
+}
+.side-menu-links a { display: block; padding: .8rem 1rem; border-radius: .35rem; font-weight: 600; }
+.side-menu-links a:hover, .side-menu-links a:focus-visible { background: #edf4f1; }
+.training-day { margin-top: 1.5rem; }
+.training-day + .training-day { margin-top: 2.75rem; }
+.training-day h3, .training-day h4, .training-day .bookings { margin: 0; }
+.training-day .booking:first-child { padding-top: .35rem; }
 .brand { margin-right: auto; font-weight: 700; text-decoration: none; }
 .notification-dot, .maintenance-dot {
   display: inline-block;
@@ -140,7 +155,6 @@ input[type="submit"], button, .action {
   font-size: .75rem;
   font-weight: 700;
   letter-spacing: .12em;
-  text-transform: uppercase;
 }
 .rowing-club::before { content: ""; width: 1.8rem; height: 3px; background: #fec76d; }
 .rowing-hero h1 {

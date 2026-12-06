@@ -2,7 +2,7 @@
 <% if current_user.coach? %><%= link_to "Assign training", new_training_plan_path, class: "action" %><% end %>
 <% if @events.empty? %><p>No training sessions or approved boat requests.</p><% end %>
 <% @events.group_by { |event| event.starts_at.to_date }.each do |date, events| %>
-  <section>
+  <section class="training-day">
     <h3><time datetime="<%= date.iso8601 %>"><%= date.strftime("%d-%b") %></time></h3>
     <ul class="bookings">
       <% events.each do |event| %>

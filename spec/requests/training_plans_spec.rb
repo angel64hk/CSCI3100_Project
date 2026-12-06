@@ -87,7 +87,7 @@ RSpec.describe "Training plans", type: :request do
     expect(response).to have_http_status(:unprocessable_entity)
     travel_to(start + 1.hour) do
       get training_plans_path
-      expect(response.parsed_body.at_css("details:not([open]) summary").text).to eq("Split time and feedback")
+      expect(response.parsed_body.at_css("main details:not([open]) summary").text).to eq("Split time and feedback")
       expect(response.parsed_body.at_css("details input[required]")).to be_present
       ["", "0:00", "1:72"].each do |invalid|
         submit.call(invalid)
