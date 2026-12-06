@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_06_020000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_06_050000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -55,6 +55,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_06_020000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "reviewer_id"
+    t.boolean "decision_unread", default: false, null: false
+    t.bigint "cancelling_plan_id"
+    t.index ["cancelling_plan_id"], name: "index_bookings_on_cancelling_plan_id"
     t.datetime "reviewed_at"
     t.index ["reviewer_id"], name: "index_bookings_on_reviewer_id"
     t.bigint "cox_id"
@@ -67,6 +70,29 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_06_020000) do
 
   create_table "colleges", force: :cascade do |t|
     t.string "name", null: false
+  end
+
+  create_table "training_assignments", force: :cascade do |t|
+    t.bigint "training_plan_id", null: false
+    t.bigint "user_id", null: false
+    t.datetime "seen_at"
+    t.string "split_time"
+    t.text "feedback"
+    t.index ["training_plan_id", "user_id"], name: "index_training_assignments_on_training_plan_id_and_user_id", unique: true
+    t.index ["training_plan_id"], name: "index_training_assignments_on_training_plan_id"
+    t.index ["user_id"], name: "index_training_assignments_on_user_id"
+  end
+
+  create_table "training_plans", force: :cascade do |t|
+    t.bigint "coach_id", null: false
+    t.string "title", null: false
+    t.text "instructions"
+    t.datetime "starts_at", null: false
+    t.datetime "ends_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["coach_id"], name: "index_training_plans_on_coach_id"
+    t.check_constraint "ends_at > starts_at", name: "training_time_order"
   end
 
   create_table "users", force: :cascade do |t|
@@ -86,8 +112,12 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_06_020000) do
   add_foreign_key "bookings", "users", column: "reviewer_id"
   add_foreign_key "booking_participants", "bookings"
   add_foreign_key "booking_participants", "users"
+  add_foreign_key "bookings", "training_plans", column: "cancelling_plan_id"
   add_foreign_key "bookings", "boats"
   add_foreign_key "bookings", "users", column: "cox_id"
   add_foreign_key "bookings", "users", column: "requester_id"
+  add_foreign_key "training_assignments", "training_plans"
+  add_foreign_key "training_assignments", "users"
+  add_foreign_key "training_plans", "users", column: "coach_id"
   add_foreign_key "users", "colleges"
 end

@@ -4,6 +4,7 @@ class Booking < ApplicationRecord
 
   belongs_to :cox, class_name: "User", optional: true # Older requests have no recorded cox.
   belongs_to :reviewer, class_name: "User", optional: true
+  belongs_to :cancelling_plan, class_name: "TrainingPlan", optional: true
   belongs_to :boat
   belongs_to :requester, class_name: "User"
   has_many :booking_participants, dependent: :destroy
@@ -18,16 +19,18 @@ class Booking < ApplicationRecord
   validate :eligible_group, on: :create
   validate :available_slot, on: :create, if: -> { starts_at && ends_at && boat }
 
-  scope :holding_slot, -> { where(status: [:pending, :approved]) }
+  scope :holding_slot, -> { where(status: [:pending, :approved], cancelling_plan_id: nil) }
 
-  scope :awaiting_review, -> { pending.where("ends_at >= ?", Time.current) }
-  scope :expired, -> { where.not(status: :approved).where("ends_at < ?", Time.current) }
+  scope :awaiting_review, -> { pending.where(cancelling_plan_id: nil).where("ends_at >= ?", Time.current) }
+  scope :expired, -> { where(cancelling_plan_id: nil).where.not(status: :approved).where("ends_at < ?", Time.current) }
 
   def expired?(at: Time.current)
-    !approved? && ends_at.present? && ends_at < at
+    !cancelling_plan_id? && !approved? && ends_at.present? && ends_at < at
   end
 
   def current_status
+    return "cancelled" if cancelling_plan_id?
+
     expired? ? "expired" : status
   end
 
@@ -65,11 +68,12 @@ class Booking < ApplicationRecord
     with_lock do
       decision_time = Time.current
       errors.clear
+      errors.add(:base, "Cancelled by a training assignment.") if cancelling_plan_id?
       errors.add(:base, "This booking has expired.") if expired?(at: decision_time)
       errors.add(:base, "Only a coach can review bookings") unless coach.coach?
       errors.add(:status, "has already been decided") unless pending?
       errors.add(:status, "must be approved or rejected") unless %w[approved rejected].include?(decision)
-      errors.empty? && update(status: decision, reviewer: coach, reviewed_at: decision_time)
+      errors.empty? && update(status: decision, decision_unread: true, reviewer: coach, reviewed_at: decision_time)
     end
   end
 
@@ -98,6 +102,9 @@ class Booking < ApplicationRecord
   def available_slot
     errors.add(:boat, "is under maintenance") unless boat.ready?
     overlaps = Booking.holding_slot.where("starts_at < ? AND ends_at > ?", ends_at, starts_at)
+    if TrainingPlan.for_athletes(participants.map(&:id)).overlapping(starts_at, ends_at).exists?
+      errors.add(:participants, "include someone assigned to training during this time")
+    end
     if overlaps.exists?(boat_id: boat_id)
       errors.add(:boat, "is already reserved during this time")
     end

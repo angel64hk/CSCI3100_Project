@@ -1,0 +1,14 @@
+<details<%= " open" if assignment.errors.any? %>>
+  <summary>Split time and feedback</summary>
+  <%= form_with model: assignment, url: training_result_path(assignment), namespace: "assignment_#{assignment.id}", class: "stack" do |form| %>
+    <div>
+      <%= form.label :split_time, "Split time per 500 m *" %>
+      <%= form.text_field :split_time, required: true, placeholder: "1:52.4", maxlength: 8 %>
+    </div>
+    <div>
+      <%= form.label :feedback, "Feedback" %>
+      <%= form.text_area :feedback, rows: 2 %>
+    </div>
+    <%= form.submit "Save result" %>
+  <% end %>
+</details>

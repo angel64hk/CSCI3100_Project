@@ -11,20 +11,35 @@
   <body>
     <header>
       <nav aria-label="Main navigation">
+        <% if current_user %>
+          <details class="side-menu">
+            <summary aria-label="<%= navigation_notifications.values.any? ? 'Menu, notifications available' : 'Menu' %>" title="Menu">
+              <span aria-hidden="true">☰</span>
+              <%= notification_dot("Menu notifications") if navigation_notifications.values.any? %>
+            </summary>
+            <div class="side-menu-links">
+              <%= link_to bookings_path do %>
+                Booking requests <%= notification_dot(navigation_notifications[:bookings]) %>
+              <% end %>
+              <%= link_to training_plans_path do %>
+                Training plans <%= notification_dot(navigation_notifications[:training]) %>
+              <% end %>
+              <%= link_to boats_path do %>
+                Boat status <%= notification_dot(navigation_notifications[:boats]) %>
+              <% end %>
+            </div>
+          </details>
+        <% end %>
         <%= link_to "Rowing Team Bookings", root_path, class: "brand" %>
         <% if current_user %>
-          <%= link_to boats_path do %>
-            Boat status
-            <% if BoatReport.action_required_for?(current_user) %>
-              <span class="maintenance-dot" role="img" aria-label="Maintenance action required" title="Maintenance action required"></span>
-            <% end %>
-          <% end %>
-          <span><%= current_user.name %></span>
-          <%= button_to "Sign out", sign_out_path, method: :delete, class: "secondary" %>
+          <div class="nav-account">
+            <span><%= current_user.name %></span>
+            <%= button_to "Sign out", sign_out_path, method: :delete, class: "secondary" %>
+          </div>
         <% end %>
       </nav>
     </header>
-    <main>
+    <main<% if controller_name == "home" %> class="rowing-home"<% end %>>
       <% if flash[:notice] %><p class="notice" role="status"><%= flash[:notice] %></p><% end %>
       <% if flash[:alert] %><p class="error" role="alert"><%= flash[:alert] %></p><% end %>
       <%= yield %>

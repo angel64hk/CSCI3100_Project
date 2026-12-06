@@ -13,7 +13,7 @@ RSpec.describe "Boat maintenance reports", type: :request do
 
   def maintenance_dot_visible?
     get boats_path
-    response.parsed_body.at_css("nav a[href='#{boats_path}'] .maintenance-dot").present?
+    response.parsed_body.at_css("nav a[href='#{boats_path}'] .notification-dot").present?
   end
 
   it "records the crew member and note, blocks duplicate reports, and shows the status to all roles" do

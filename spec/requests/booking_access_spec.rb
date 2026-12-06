@@ -105,6 +105,34 @@ RSpec.describe "Booking access", type: :request do
     end
   end
 
+  %w[approved rejected].each do |decision|
+    it "shows pending work to the coach and the new #{decision} decision to the requester" do
+      get root_path
+      expect(response.parsed_body.at_css("a[href='/sign-in']")).to be_present
+      post sign_in_path, params: { email: member.email, password: "practice-password" }
+      post bookings_path, params: { booking: slot }
+      booking = Booking.sole
+      coach = User.create!(name: "Coach", role: :coach, email: "coach@example.test", password: "practice-password")
+      post sign_in_path, params: { email: coach.email, password: "practice-password" }
+      get root_path
+      expect(response.parsed_body.at_css("nav [aria-label='Requests awaiting review']")).to be_present
+      expect(response.parsed_body.at_css(".side-menu summary .notification-dot")).to be_present
+      expect(response.parsed_body.at_css(".rowing-actions a[href='#{bookings_path}'] .notification-dot")).to be_present
+      get bookings_path
+      expect(response.parsed_body.at_css(".booking h2 [aria-label='Awaiting your review']")).to be_present
+      patch review_booking_path(booking), params: { decision: decision }
+      follow_redirect!
+      expect(response.body).not_to include("Requests awaiting review")
+      post sign_in_path, params: { email: member.email, password: "practice-password" }
+      get root_path
+      expect(response.parsed_body.at_css("nav [aria-label='New booking decision']")).to be_present
+      get bookings_path
+      expect(response.parsed_body.at_css(".booking-status--#{decision} + [aria-label='Updated booking status']")).to be_present
+      get bookings_path
+      expect(response.body).not_to include("New booking decision", "Updated booking status")
+    end
+  end
+
   it "prevents crew from forming groups or submitting requests" do
     member.update!(role: :crew)
     post sign_in_path, params: { email: member.email, password: "practice-password" }
