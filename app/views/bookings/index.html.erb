@@ -21,7 +21,11 @@
   <ul class="bookings">
     <% @bookings.each do |booking| %>
       <li class="booking">
-        <h2><%= booking.boat.display_name %> <small><%= booking.current_status == "rejected" ? "Declined" : booking.current_status.humanize %></small></h2>
+        <% status = booking.current_status %>
+        <h2>
+          <%= booking.boat.display_name %>
+          <small class="booking-status booking-status--<%= status %>"><%= status == "rejected" ? "Declined" : status.humanize %></small>
+        </h2>
         <p><%= booking.starts_at.strftime("%d %b %Y, %H:%M") %> – <%= booking.ends_at.strftime("%d %b %Y, %H:%M %Z") %></p>
         <% if current_user.coach? %>
           <p>Requested by <%= booking.requester.name %> · <%= booking.requester.college&.name %></p>

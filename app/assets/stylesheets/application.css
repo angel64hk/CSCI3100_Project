@@ -33,7 +33,19 @@ input[type="submit"], button, .action {
 .bookings { list-style: none; padding: 0; }
 .booking { padding: 1rem 0; border-bottom: 1px solid #cddbd9; }
 .booking p { margin: .3rem 0; }
-.booking small { margin-left: .35rem; font-weight: 500; }
+.booking-status {
+  display: inline-block;
+  margin-inline-start: .35rem;
+  padding: .15rem .5rem;
+  border-radius: .25rem;
+  font-size: .875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  vertical-align: middle;
+}
+.booking-status--approved { color: white; background-color: #17643d; }
+.booking-status--rejected { color: white; background-color: #a52d36; }
+.booking-status--expired { color: white; background-color: #545c63; }
 .error { color: #852d28; }
 .notice { color: #215f46; }
 :focus-visible { outline: 3px solid #276bba; outline-offset: 2px; }
