@@ -12,7 +12,7 @@ class TrainingPlansController < ApplicationController
 
     @now = Time.current
     assignments = TrainingAssignment.where(user: current_user).joins(:training_plan)
-                                    .preload(training_plan: :coach).order("training_plans.starts_at", :id).to_a
+                                    .preload(:training_plan).order("training_plans.starts_at", :id).to_a
     upcoming, started = assignments.partition { |assignment| assignment.training_plan.starts_at > @now }
     active, finished = started.partition { |assignment| assignment.training_plan.ends_at > @now }
     @sections = { "Upcoming training" => upcoming, "In progress" => active, "Finished training" => finished.reverse }

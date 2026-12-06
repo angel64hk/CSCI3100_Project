@@ -29,7 +29,7 @@
   </div>
 
   <fieldset class="time-slots">
-    <legend>90-minute slots · Hong Kong time</legend>
+    <legend>90-minute slots</legend>
     <%= button_tag "Show available slots", type: :submit, formaction: booking_calendar_path, formnovalidate: true, class: "refresh-slots secondary" %>
     <% if !@date || !@booking.boat %>
       <p>Select a boat and a date to see time slots.</p>

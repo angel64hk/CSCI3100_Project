@@ -26,7 +26,7 @@
           <%= booking.boat.display_name %>
           <small class="booking-status booking-status--<%= status %>"><%= status == "rejected" ? "Declined" : status.humanize %></small>
         </h2>
-        <p><%= booking.starts_at.strftime("%d %b %Y, %H:%M") %> – <%= booking.ends_at.strftime("%d %b %Y, %H:%M %Z") %></p>
+        <p><%= booking.starts_at.strftime("%d %b %Y, %H:%M") %> – <%= booking.ends_at.strftime("%d %b %Y, %H:%M") %></p>
         <% if current_user.coach? %>
           <p>Requested by <%= booking.requester.name %> · <%= booking.requester.college&.name %></p>
         <% end %>
@@ -35,21 +35,21 @@
         <details>
           <summary>Status history</summary>
           <ol>
-            <li>Submitted as pending by <%= booking.requester.name %> · <%= booking.created_at.strftime("%d %b %Y, %H:%M %Z") %></li>
+            <li>Submitted as pending by <%= booking.requester.name %> · <%= booking.created_at.strftime("%d %b %Y, %H:%M") %></li>
             <% unless booking.pending? %>
               <li><%= booking.approved? ? "Approved" : "Declined" %>
                 <% if booking.reviewed_at %>
-                  by <%= booking.reviewer.name %> · <%= booking.reviewed_at.strftime("%d %b %Y, %H:%M %Z") %>
+                  by <%= booking.reviewer.name %> · <%= booking.reviewed_at.strftime("%d %b %Y, %H:%M") %>
                 <% else %>
                   · Reviewer and decision time were not recorded for this earlier booking.
                 <% end %>
               </li>
             <% end %>
             <% if booking.cancelling_plan %>
-              <li>Cancelled due to training · <%= booking.cancelling_plan.title %> · <%= booking.cancelling_plan.created_at.strftime("%d %b %Y, %H:%M %Z") %></li>
+              <li>Cancelled due to training · <%= booking.cancelling_plan.title %> · <%= booking.cancelling_plan.created_at.strftime("%d %b %Y, %H:%M") %></li>
             <% end %>
             <% if booking.expired? %>
-              <li>Expired · <%= booking.ends_at.strftime("%d %b %Y, %H:%M %Z") %></li>
+              <li>Expired · <%= booking.ends_at.strftime("%d %b %Y, %H:%M") %></li>
             <% end %>
           </ol>
         </details>

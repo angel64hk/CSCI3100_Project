@@ -3,7 +3,7 @@
   <% if report.completed_at? %>
     <%= simple_format(h(report.completion_note)) %>
     <% if report.restored_at? %>
-      <p>Returned to service <%= report.restored_at.in_time_zone("Hong Kong").strftime("%d %b %Y, %H:%M HKT") %></p>
+      <p>Returned to service <%= report.restored_at.in_time_zone("Hong Kong").strftime("%d %b %Y, %H:%M") %></p>
     <% elsif current_user.coach? %>
       <%= button_to "Return boat to service", restore_maintenance_duty_path(report), method: :patch %>
     <% end %>

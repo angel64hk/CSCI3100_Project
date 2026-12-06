@@ -10,8 +10,7 @@
           <% plan = assignment.training_plan %>
           <li class="booking" id="assignment-<%= assignment.id %>">
             <h3><%= plan.title %></h3>
-            <p><%= plan.starts_at.strftime("%d %b %Y, %H:%M") %> – <%= plan.ends_at.strftime("%d %b %Y, %H:%M %Z") %></p>
-            <p>Coach: <%= plan.coach.name %></p>
+            <p><%= plan.starts_at.strftime("%d %b %Y, %H:%M") %> – <%= plan.ends_at.strftime("%d %b %Y, %H:%M") %></p>
             <%= simple_format(plan.instructions) if plan.instructions.present? %>
             <% if plan.ends_at <= @now %>
               <%= render "training_results/form", assignment: assignment %>

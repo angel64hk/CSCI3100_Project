@@ -3,8 +3,8 @@
   <% if @plan.errors.any? %><p class="error" role="alert"><%= @plan.errors.full_messages.to_sentence %></p><% end %>
   <div><%= f.label :title %><%= f.text_field :title, required: true %></div>
   <div><%= f.label :instructions %><%= f.text_area :instructions %></div>
-  <div><%= f.label :starts_at, "Start (Hong Kong time)" %><%= f.datetime_local_field :starts_at, required: true %></div>
-  <div><%= f.label :ends_at, "End (Hong Kong time)" %><%= f.datetime_local_field :ends_at, required: true %></div>
+  <div><%= f.label :starts_at, "Start" %><%= f.datetime_local_field :starts_at, required: true %></div>
+  <div><%= f.label :ends_at, "End" %><%= f.datetime_local_field :ends_at, required: true %></div>
   <fieldset><legend>Assign crew members and captains</legend>
     <% @roster.group_by(&:college).each do |college, people| %>
       <h2><%= college.name %></h2>
