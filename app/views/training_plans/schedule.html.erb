@@ -1,0 +1,24 @@
+<h1>My training schedule</h1>
+<% @sections.each do |heading, assignments| %>
+  <section>
+    <h2><%= heading %></h2>
+    <% if assignments.empty? %>
+      <p>No sessions.</p>
+    <% else %>
+      <ul class="bookings">
+        <% assignments.each do |assignment| %>
+          <% plan = assignment.training_plan %>
+          <li class="booking" id="assignment-<%= assignment.id %>">
+            <h3><%= plan.title %></h3>
+            <p><%= plan.starts_at.strftime("%d %b %Y, %H:%M") %> – <%= plan.ends_at.strftime("%d %b %Y, %H:%M %Z") %></p>
+            <p>Coach: <%= plan.coach.name %></p>
+            <%= simple_format(plan.instructions) if plan.instructions.present? %>
+            <% if plan.ends_at <= @now %>
+              <%= render "training_results/form", assignment: assignment %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </section>
+<% end %>

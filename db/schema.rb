@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_06_030000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_06_040000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -74,6 +74,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_06_030000) do
   create_table "training_assignments", force: :cascade do |t|
     t.bigint "training_plan_id", null: false
     t.bigint "user_id", null: false
+    t.datetime "seen_at"
+    t.string "split_time"
+    t.text "feedback"
     t.index ["training_plan_id", "user_id"], name: "index_training_assignments_on_training_plan_id_and_user_id", unique: true
     t.index ["training_plan_id"], name: "index_training_assignments_on_training_plan_id"
     t.index ["user_id"], name: "index_training_assignments_on_user_id"

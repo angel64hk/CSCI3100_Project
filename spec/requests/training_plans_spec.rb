@@ -1,6 +1,8 @@
 require "rails_helper"
 
 RSpec.describe "Training plans", type: :request do
+  include ActiveSupport::Testing::TimeHelpers
+
   let(:college) { College.create!(name: "Shaw") }
   let(:coach) { account(:coach, "Sam") }
   let(:captain) { account(:captain, "Kai") }
@@ -51,6 +53,50 @@ RSpec.describe "Training plans", type: :request do
       expect { post training_plans_path, params: { training_plan: attributes.merge(athlete_ids: ids) } }
         .not_to change(TrainingPlan, :count)
       expect(response).to have_http_status(:unprocessable_entity)
+    end
+  end
+  it "shows unread assignments per athlete and lists upcoming sessions earliest first" do
+    login(coach)
+    later = attributes.merge(title: "Later session", starts_at: start + 1.day, ends_at: start + 25.hours)
+    [later, attributes].each { |params| post training_plans_path, params: { training_plan: params } }
+    login(captain)
+    get root_path
+    expect(response.body).to include("New training assignment")
+    get training_plans_path
+    expect(response.parsed_body.css("h3").map(&:text)).to eq(["Land training", "Later session"])
+    expect(response.body).not_to include("New training assignment", "Save result")
+    login(crew.first)
+    get root_path
+    expect(response.body).to include("New training assignment")
+    login(crew.last)
+    get root_path
+    expect(response.body).not_to include("New training assignment")
+  end
+
+  it "accepts a personal split with optional feedback only once the session ends" do
+    login(coach)
+    post training_plans_path, params: { training_plan: attributes }
+    assignment = TrainingAssignment.find_by!(user: captain)
+    login(captain)
+    submit = ->(split) { patch training_result_path(assignment), params: { training_assignment: { split_time: split } } }
+    submit.call("1:52.4")
+    expect(response).to have_http_status(:unprocessable_entity)
+    travel_to(start + 1.hour) do
+      get training_plans_path
+      expect(response.body).to include("Save result")
+      ["", "0:00", "1:72"].each do |invalid|
+        submit.call(invalid)
+        expect(response).to have_http_status(:unprocessable_entity)
+      end
+      submit.call("1:52.4")
+      expect(assignment.reload.split_time).to eq("1:52.4")
+      login(crew.first)
+      own = TrainingAssignment.find_by!(user: crew.first)
+      patch training_result_path(own), params: { training_assignment: { split_time: "2:01", feedback: "Steady pace" } }
+      expect(own.reload.feedback).to eq("Steady pace")
+      submit.call("2:11")
+      expect(response).to have_http_status(:not_found)
+      expect(assignment.reload.split_time).to eq("1:52.4")
     end
   end
 end

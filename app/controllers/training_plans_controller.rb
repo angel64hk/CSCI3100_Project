@@ -5,8 +5,20 @@ class TrainingPlansController < ApplicationController
   before_action :load_roster, except: :index
 
   def index
-    plans = current_user.coach? ? TrainingPlan.all : TrainingPlan.for_athletes(current_user.id)
-    @plans = plans.includes(:coach, :athletes).order(starts_at: :desc, id: :desc)
+    if current_user.coach?
+      @plans = TrainingPlan.includes(:coach, :athletes).order(starts_at: :desc, id: :desc)
+      return
+    end
+
+    @now = Time.current
+    assignments = TrainingAssignment.where(user: current_user).joins(:training_plan)
+                                    .preload(training_plan: :coach).order("training_plans.starts_at", :id).to_a
+    upcoming, started = assignments.partition { |assignment| assignment.training_plan.starts_at > @now }
+    active, finished = started.partition { |assignment| assignment.training_plan.ends_at > @now }
+    @sections = { "Upcoming training" => upcoming, "In progress" => active, "Finished training" => finished.reverse }
+    TrainingAssignment.where(id: assignments.select { |assignment| assignment.seen_at.nil? }.map(&:id), seen_at: nil)
+                      .update_all(seen_at: @now)
+    render :schedule
   end
 
   def new
