@@ -25,9 +25,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_06_050000) do
     t.text "completion_note"
     t.datetime "completed_at"
     t.datetime "restored_at"
-    t.index ["captain_id"], name: "index_boat_reports_on_captain_id"
     t.index ["assigned_by_id"], name: "index_boat_reports_on_assigned_by_id"
     t.index ["boat_id"], name: "index_boat_reports_on_boat_id"
+    t.index ["captain_id"], name: "index_boat_reports_on_captain_id"
     t.index ["reporter_id"], name: "index_boat_reports_on_reporter_id"
   end
 
@@ -54,16 +54,16 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_06_050000) do
     t.string "status", default: "pending", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.bigint "reviewer_id"
-    t.boolean "decision_unread", default: false, null: false
-    t.bigint "cancelling_plan_id"
-    t.index ["cancelling_plan_id"], name: "index_bookings_on_cancelling_plan_id"
-    t.datetime "reviewed_at"
-    t.index ["reviewer_id"], name: "index_bookings_on_reviewer_id"
     t.bigint "cox_id"
+    t.bigint "reviewer_id"
+    t.datetime "reviewed_at"
+    t.bigint "cancelling_plan_id"
+    t.boolean "decision_unread", default: false, null: false
     t.index ["boat_id"], name: "index_bookings_on_boat_id"
+    t.index ["cancelling_plan_id"], name: "index_bookings_on_cancelling_plan_id"
     t.index ["cox_id"], name: "index_bookings_on_cox_id"
     t.index ["requester_id"], name: "index_bookings_on_requester_id"
+    t.index ["reviewer_id"], name: "index_bookings_on_reviewer_id"
     t.check_constraint "ends_at > starts_at", name: "booking_time_order"
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'approved'::character varying::text, 'rejected'::character varying::text])", name: "booking_status"
   end
@@ -105,17 +105,17 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_06_050000) do
     t.index ["email"], name: "index_users_on_email", unique: true
   end
 
-  add_foreign_key "boat_reports", "users", column: "captain_id"
-  add_foreign_key "boat_reports", "users", column: "assigned_by_id"
   add_foreign_key "boat_reports", "boats"
+  add_foreign_key "boat_reports", "users", column: "assigned_by_id"
+  add_foreign_key "boat_reports", "users", column: "captain_id"
   add_foreign_key "boat_reports", "users", column: "reporter_id"
-  add_foreign_key "bookings", "users", column: "reviewer_id"
   add_foreign_key "booking_participants", "bookings"
   add_foreign_key "booking_participants", "users"
-  add_foreign_key "bookings", "training_plans", column: "cancelling_plan_id"
   add_foreign_key "bookings", "boats"
+  add_foreign_key "bookings", "training_plans", column: "cancelling_plan_id"
   add_foreign_key "bookings", "users", column: "cox_id"
   add_foreign_key "bookings", "users", column: "requester_id"
+  add_foreign_key "bookings", "users", column: "reviewer_id"
   add_foreign_key "training_assignments", "training_plans"
   add_foreign_key "training_assignments", "users"
   add_foreign_key "training_plans", "users", column: "coach_id"
