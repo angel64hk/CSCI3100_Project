@@ -9,33 +9,30 @@ Given('{string} has assigned {string} to {string}') do |coach, title, athlete|
   expect(plan.assign([assignee.id, *rowers.map(&:id)])).to be(true)
 end
 
-def submit_training(title, date, slot, boat, athletes, cox:)
+def submit_training(date, slot, boat, athletes, cox:)
   open_menu_link "Training plans"
   click_link "Assign new training"
-  fill_in "Title", with: title
   select boat, from: "Boat"
   fill_in "Date", with: date.iso8601
-  if slot.present?
-    find(%(input[name="training_plan[slot]"][value="#{slot}"]), visible: :all).set(true)
-  end
+  find(%(input[name="training_plan[slot]"][value="#{slot}"]), visible: :all).set(true)
   within_lineup { select cox, from: "Cox" }
   select_rowers(athletes)
   click_button "Assign training"
 end
 
-When('I assign {string} during the booking to a lineup of {string} using {string} with cox {string}') do |title, lineup, boat, cox|
+When('I assign training during the booking to a lineup of {string} using {string} with cox {string}') do |lineup, boat, cox|
   booking = Booking.sole
   start = booking.starts_at.in_time_zone(Booking::TIME_ZONE)
-  submit_training(title, start.to_date, start.strftime("%R"), boat, lineup.split(", "), cox: cox)
+  submit_training(start.to_date, start.strftime("%R"), boat, lineup.split(", "), cox: cox)
 end
 
-When('I assign {string} at {string} to a lineup of {string} using {string} with cox {string}') do |title, time, lineup, boat, cox|
+When('I assign training at {string} to a lineup of {string} using {string} with cox {string}') do |time, lineup, boat, cox|
   day = hong_kong_today.tomorrow
-  submit_training(title, day, time, boat, lineup.split(", "), cox: cox)
+  submit_training(day, time, boat, lineup.split(", "), cox: cox)
 end
 
-When('I enter {string} as the training title') do |title|
-  fill_in "Title", with: title
+Then('the training form has no title or instructions fields') do
+  expect(page).to have_no_css('[name="training_plan[title]"], [name="training_plan[instructions]"]', visible: :all)
 end
 
 When('I select {string} as the training boat') do |boat|
@@ -79,8 +76,8 @@ Then('my schedule does not list boat {string}') do |boat|
   expect(page).to have_no_css(".training-day .booking p", exact_text: "Boat: #{boat}")
 end
 
-Then('no training plan titled {string} is listed') do |title|
-  expect(page).to have_no_css(".training-plan-details p", exact_text: "Title: #{title}", visible: :all)
+Then('no training plans are listed') do
+  expect(page).to have_no_css('li[id^="training_plan_"]')
 end
 
 Then('the training form offers only the eight 90-minute slots') do
@@ -129,38 +126,31 @@ end
 
 When('I submit boat training for {int} days from now') do |days|
   date = hong_kong_today + days
-  submit_training("Training validation", date, "10:00", "Kingfisher",
+  submit_training(date, "10:00", "Kingfisher",
                   %w[1 2 3 4].map { |number| "Rower #{number}" }, cox: "Harper")
 end
 
-def with_training_plan(title, &block)
-  title_row = find(".training-plan-details p", exact_text: "Title: #{title}", visible: :all)
-  within(title_row.find(:xpath, "ancestor::li[1]"), &block)
+def listed_training_plan
+  "##{ActionView::RecordIdentifier.dom_id(TrainingPlan.active.sole)}"
 end
 
-Then('the saved training {string} shows:') do |title, details|
-  with_training_plan(title) do
+Then('the saved training shows:') do |details|
+  within(listed_training_plan) do
     expect(all(:xpath, "./p/strong").map(&:text)).to eq(%w[Time: Boat: Cox: Crew:])
     expect(page).to have_css("h3 time", exact_text: hong_kong_today.tomorrow.strftime("%d-%b"))
-    find("summary", exact_text: "Plan details").click
+    expect(page).to have_no_css("details")
     details.rows_hash.each do |field, value|
       expect(page).to have_css("p", exact_text: "#{field}: #{value}")
     end
   end
 end
 
-When('I cancel the training plan {string}') do |title|
-  with_training_plan(title) do
-    find("summary", exact_text: "Plan details").click
-    click_button "Cancel training plan"
-  end
+When('I cancel the listed training plan') do
+  within(listed_training_plan) { click_button "Cancel training plan" }
 end
 
-Then('the training plan {string} is listed') do |title|
-  with_training_plan(title) do
-    find("summary", exact_text: "Plan details").click
-    expect(page).to have_text("Title: #{title}")
-  end
+Then('the saved training is listed') do
+  expect(page).to have_css(listed_training_plan)
 end
 
 Then('I see the training error {string}') do |message|

@@ -2,7 +2,6 @@
 <%= form_with model: @plan, class: "stack booking-form training-form",
               data: { availability_url: availability_training_plans_path(plan_id: @plan.id) } do |f| %>
   <% if @plan.errors.any? %><p class="error" role="alert"><%= @plan.errors.full_messages.to_sentence %></p><% end %>
-  <div><%= f.label :title %><%= f.text_field :title, required: true %></div>
   <div>
     <%= f.label :boat_id, "Boat" %>
     <%= f.collection_select :boat_id, @boats, :id, :display_name, { prompt: "Select a boat" }, required: true %>
@@ -45,6 +44,5 @@
       <% end %>
     <% end %>
   </fieldset>
-  <div><%= f.label :instructions %><%= f.text_area :instructions %></div>
   <%= f.submit(@plan.persisted? ? "Save changes" : "Assign training") %>
 <% end %>

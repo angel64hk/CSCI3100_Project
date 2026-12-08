@@ -34,11 +34,14 @@ header nav { position: relative; }
 }
 .side-menu-links a { display: block; padding: .8rem 1rem; border-radius: .35rem; font-weight: 600; }
 .side-menu-links a:hover, .side-menu-links a:focus-visible { background: var(--purple-tint); }
+.training-page-header { margin: .6rem 0 1.25rem; }
+.training-page-header h1 { margin: 0; }
+.training-page-header .action { margin-top: .75rem; }
 .training-day { margin-top: 1.5rem; }
 .training-day + .training-day { margin-top: 2.75rem; }
 .training-day h3, .training-day .bookings { margin: 0; }
 .training-day .booking:first-child { padding-top: .35rem; }
-.training-plan-details { margin-top: .5rem; }
+.training-plan-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: .5rem; }
 .brand { margin-right: auto; font-weight: 700; text-decoration: none; }
 .notification-dot, .maintenance-dot {
   display: inline-block;
@@ -220,6 +223,7 @@ input[type="submit"], button, .action {
 }
 .rowing-primary:hover { background: var(--gold-tint); }
 .rowing-primary:focus-visible { outline-color: white; }
+.rowing-college { text-align: center; }
 .rowing-actions {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

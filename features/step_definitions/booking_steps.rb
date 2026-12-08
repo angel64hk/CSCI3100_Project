@@ -77,6 +77,17 @@ Then('my requests show {string} as {string}') do |boat, status|
   within("li.booking", text: boat) { expect(page).to have_css(".booking-status", exact_text: status) }
 end
 
+When('I filter my booking requests by {string}') do |filter|
+  within("form[data-booking-status-filter]") do
+    select filter, from: "Booking status"
+    click_button "Apply filter"
+  end
+end
+
+Then('my requests show only {string} bookings') do |status|
+  expect(all("li.booking .booking-status").map(&:text)).to eq([status])
+end
+
 Then('the details of {string} show:') do |boat, details|
   tomorrow = hong_kong_today.tomorrow.strftime("%d %b %Y")
   within("li.booking", text: boat) do

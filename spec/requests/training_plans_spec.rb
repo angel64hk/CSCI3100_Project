@@ -372,7 +372,40 @@ RSpec.describe "Training plans", type: :request do
       expect(response.body).not_to include("New training assignment")
     end
 
-    it "filters personal schedules by Hong Kong date for crew and captains" do
+    it "shows each athlete only their own training on the selected Hong Kong date" do
+      rae = account(:crew, "Rae")
+      mina = account(:captain, "Mina")
+      morgan = account(:coach, "Morgan")
+      shaw_boat = Boat.create!(name: "Shaw training boat")
+      captain_boat = Boat.create!(name: "Captain practice boat")
+      other_cox = account(:captain, "Captain Practice Cox")
+      reserve_rowers = %w[Ivy Finn Robin].map { |name| account(:crew, name) }
+      date = Time.find_zone!(Booking::TIME_ZONE).today.tomorrow
+
+      login(coach)
+      post training_plans_path, params: { training_plan: attributes.merge(
+        title: "Shaw training", boat_id: shaw_boat.id, date: date.iso8601, athlete_ids: [rae.id, *crew.first(3).map(&:id)]
+      ) }
+
+      login(morgan)
+      post training_plans_path, params: { training_plan: attributes.merge(
+        title: "Captain practice", boat_id: captain_boat.id, date: date.iso8601,
+        cox_id: other_cox.id, athlete_ids: [mina.id, *reserve_rowers.map(&:id)]
+      ) }
+
+      [[rae, shaw_boat, captain_boat], [mina, captain_boat, shaw_boat]].each do |athlete, own_boat, other_boat|
+        login(athlete)
+        get training_plans_path, params: { date: date.iso8601 }
+        schedule_fields = response.parsed_body.css(".training-day .booking p").map { |field| field.text.squish }
+        expect(schedule_fields).to include("Boat: #{own_boat.display_name}")
+        expect(schedule_fields).not_to include("Boat: #{other_boat.display_name}")
+
+        get training_plans_path, params: { date: date.tomorrow.iso8601 }
+        expect(response.parsed_body.at_css("main").text).to include("No training sessions")
+      end
+    end
+
+    it "shows approved bookings alongside training and leaves later assignments unread" do
       booking = request_boat(start + Booking::SLOT_LENGTH)
       expect(booking.decide(coach: coach, decision: "approved")).to be(true)
       login(coach)
@@ -385,9 +418,10 @@ RSpec.describe "Training plans", type: :request do
       expect(coach_cards.map { |card| card.at_css("h3 time")["datetime"] }).to eq([start.to_date.iso8601] * 2)
       expect(coach_cards.map { |card| card.xpath("./p/strong").map(&:text) })
         .to eq([%w[Time: Boat: Cox: Crew:], %w[Time: Boat: Cox: Crew:]])
-      expect(coach_cards.first.at_css("details:not([open]) summary").text).to eq("Plan details")
-      expect(coach_cards.first.at_css("details").text).to include("Title: Water training", "Assigned by: Sam")
-      expect(coach_cards.last.at_css("details")).to be_nil
+      expect(coach_cards.css("details")).to be_empty
+      expect(coach_cards.first.at_css(".training-plan-actions a").text).to eq("Edit training plan")
+      expect(coach_cards.first.at_css(".training-plan-actions button").text).to eq("Cancel training plan")
+      expect(coach_cards.last.at_css(".training-plan-actions")).to be_nil
 
       [crew.first, captain].each do |athlete|
         login(athlete)

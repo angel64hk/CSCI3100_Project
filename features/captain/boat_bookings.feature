@@ -24,6 +24,31 @@ Feature: Captain requests and manages boat bookings
       | Crew         | Jo, Lee, Mina, Pat |
       | Submitted by | Mina              |
 
+  Scenario: A captain filters booking requests by decision
+    Given a ready boat named "Osprey"
+    And a ready boat named "Kestrel"
+    And a coach named "Sam"
+    When I sign in as "Mina"
+    And I request "Kingfisher" for the "10:00 AM – 11:30 AM" slot with "Kai"
+    And I request "Osprey" for the "11:30 AM – 1:00 PM" slot with "Kai"
+    And I request "Kestrel" for the "1:00 PM – 2:30 PM" slot with "Kai"
+    And I sign out
+    And I sign in to review requests as "Sam"
+    And I select "Approve" for "Kingfisher"
+    And I select "Decline" for "Osprey"
+    And I sign out
+    And I sign in as "Mina"
+    When I filter my booking requests by "Approved"
+    Then my requests show only "Approved" bookings
+    When I filter my booking requests by "Declined"
+    Then my requests show only "Declined" bookings
+    When I filter my booking requests by "Pending"
+    Then my requests show only "Pending" bookings
+    When I filter my booking requests by "All requests"
+    Then my requests show "Kingfisher" as "Approved"
+    And my requests show "Osprey" as "Declined"
+    And my requests show "Kestrel" as "Pending"
+
   Scenario: A captain can choose only members of their own college for a booking
     Given a crew member named "Rae" and a captain named "Taylor" from Shaw College
     When I sign in as "Mina"
@@ -146,7 +171,7 @@ Feature: Captain requests and manages boat bookings
     And a coach named "Sam"
     And Harbour College has 3 additional rowers
     When I sign in to review requests as "Sam"
-    And I assign "Coach training" at "10:00" to a lineup of "Mina, Rower 1, Rower 2, Rower 3" using "Kingfisher" with cox "Kai"
+    And I assign training at "10:00" to a lineup of "Mina, Rower 1, Rower 2, Rower 3" using "Kingfisher" with cox "Kai"
     Then I see "Training plan assigned."
     When I sign out
     And I sign in as "Mina"

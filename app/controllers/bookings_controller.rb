@@ -21,6 +21,10 @@ class BookingsController < ApplicationController
     else
       @bookings = Booking.where(requester: current_user).includes(:cancelling_plan, :boat, :participants)
                          .order(starts_at: :desc, id: :desc).to_a
+      if (status = params[:view].presence_in(%w[approved rejected pending]))
+        @bookings = @bookings.select { |booking| booking.current_status == status }
+        @empty_message = "No #{status == 'rejected' ? 'declined' : status} booking requests."
+      end
       unread = @bookings.select(&:decision_unread?)
       Booking.where(id: unread.map(&:id)).update_all(decision_unread: false) if unread.any?
     end

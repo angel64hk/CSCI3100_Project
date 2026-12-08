@@ -21,6 +21,10 @@ When('I sign in to the workspace as {string} named {string}') do |role, name|
   expect(page).to have_css(".rowing-actions", text: "Training schedule")
 end
 
+Then('my home page shows {string} as my college') do |college|
+  expect(page).to have_css("main h1", exact_text: college)
+end
+
 When('I open the boat status page') do
   open_menu_link "Boat status"
 end

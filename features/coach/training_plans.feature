@@ -15,8 +15,8 @@ Feature: Coach assigns water training and resolves scheduling conflicts
       And a coach named "Sam"
       When I sign in to review requests as "Sam"
       And I open the new training form
-      And I enter "Morning practice" as the training title
-      And I select "Kingfisher (4+)" as the training boat
+      Then the training form has no title or instructions fields
+      When I select "Kingfisher (4+)" as the training boat
       And I select tomorrow as the training date
       And I select the "10:00 AM – 11:30 AM" training slot
       And I select "Kai" as cox
@@ -24,12 +24,11 @@ Feature: Coach assigns water training and resolves scheduling conflicts
       And I submit the training form
       Then I see "Training plan assigned."
       When I open training plans
-      Then the saved training "Morning practice" shows:
+      Then the saved training shows:
         | Time        | 10:00–11:30           |
         | Boat        | Kingfisher (4+)       |
         | Cox         | Kai                   |
         | Crew        | Jo, Lee, Mina, and Pat |
-        | Assigned by | Sam                   |
 
     Scenario: A coach can choose members from every college for training
       Given Harbour College has captains "Mina" and "Kai"
@@ -77,7 +76,6 @@ Feature: Coach assigns water training and resolves scheduling conflicts
       And a coach named "Sam"
       When I sign in to review requests as "Sam"
       And I open the new training form
-      And I enter "Training validation" as the training title
       And I select tomorrow as the training date
       And I select the "10:00 AM – 11:30 AM" training slot
       And I select "Mina, Lee, Jo, Pat" as rowers
@@ -85,7 +83,7 @@ Feature: Coach assigns water training and resolves scheduling conflicts
       And I submit the training form
       Then I see the training error "Boat must be selected"
       When I open training plans
-      Then no training plan titled "Training validation" is listed
+      Then no training plans are listed
 
     Scenario Outline: A coach cannot submit without a time slot
       Given "Kingfisher" is a ready <boat class> boat
@@ -93,7 +91,6 @@ Feature: Coach assigns water training and resolves scheduling conflicts
       And Harbour College has <rowers> additional rowers
       When I sign in to review requests as "Sam"
       And I open the new training form
-      And I enter "Training validation" as the training title
       And I select "Kingfisher (<boat class>)" as the training boat
       And I select tomorrow as the training date
       And I select <rowers> numbered rowers
@@ -101,7 +98,7 @@ Feature: Coach assigns water training and resolves scheduling conflicts
       And I submit the training form
       Then I see the training error "Choose one of the listed time slots."
       When I open training plans
-      Then no training plan titled "Training validation" is listed
+      Then no training plans are listed
 
       Examples:
         | boat class | rowers |
@@ -114,14 +111,13 @@ Feature: Coach assigns water training and resolves scheduling conflicts
       And a coach named "Sam"
       When I sign in to review requests as "Sam"
       And I open the new training form
-      And I enter "Training validation" as the training title
       And I select "Kingfisher (4+)" as the training boat
       And I select "Mina, Lee, Jo, Pat" as rowers
       And I select "Kai" as cox
       And I submit the training form
       Then I see the training error "Choose a valid training date."
       When I open training plans
-      Then no training plan titled "Training validation" is listed
+      Then no training plans are listed
 
     Scenario Outline: A coach cannot submit without a cox
       Given "Kingfisher" is a ready <boat class> boat
@@ -129,7 +125,6 @@ Feature: Coach assigns water training and resolves scheduling conflicts
       And Harbour College has <rowers> additional rowers
       When I sign in to review requests as "Sam"
       And I open the new training form
-      And I enter "Training validation" as the training title
       And I select "Kingfisher (<boat class>)" as the training boat
       And I select tomorrow as the training date
       And I select the "10:00 AM – 11:30 AM" training slot
@@ -137,7 +132,7 @@ Feature: Coach assigns water training and resolves scheduling conflicts
       And I submit the training form
       Then I see the training error "Cox must be a captain"
       When I open training plans
-      Then no training plan titled "Training validation" is listed
+      Then no training plans are listed
 
       Examples:
         | boat class | rowers |
@@ -150,7 +145,6 @@ Feature: Coach assigns water training and resolves scheduling conflicts
       And Harbour College has 9 additional rowers
       When I sign in to review requests as "Sam"
       And I open the new training form
-      And I enter "Training validation" as the training title
       And I select "Kingfisher (<boat class>)" as the training boat
       And I select tomorrow as the training date
       And I select the "10:00 AM – 11:30 AM" training slot
@@ -159,7 +153,7 @@ Feature: Coach assigns water training and resolves scheduling conflicts
       And I submit the training form
       Then I see the training error "Athletes must include exactly <required> people for a <boat class> boat"
       When I open training plans
-      Then no training plan titled "Training validation" is listed
+      Then no training plans are listed
 
       Examples:
         | boat class | selected | required |
@@ -176,16 +170,16 @@ Feature: Coach assigns water training and resolves scheduling conflicts
       And a coach named "Sam"
       And a coach named "Morgan"
       When I sign in to review requests as "Sam"
-      And I assign "Original practice" at "10:00" to a lineup of "Mina, Lee, Jo, Pat" using "Kingfisher" with cox "Kai"
+      And I assign training at "10:00" to a lineup of "Mina, Lee, Jo, Pat" using "Kingfisher" with cox "Kai"
       Then I see "Training plan assigned."
-      When I cancel the training plan "Original practice"
+      When I cancel the listed training plan
       Then I see "Training plan cancelled."
-      And no training plan titled "Original practice" is listed
+      And no training plans are listed
       When I sign out
       And I sign in to review requests as "Morgan"
-      And I assign "Replacement practice" at "10:00" to a lineup of "Mina, Lee, Jo, Pat" using "Kingfisher" with cox "Kai"
+      And I assign training at "10:00" to a lineup of "Mina, Lee, Jo, Pat" using "Kingfisher" with cox "Kai"
       Then I see "Training plan assigned."
-      And the training plan "Replacement practice" is listed
+      And the saved training is listed
 
   Rule: Coach training takes priority when schedules conflict
 
@@ -198,11 +192,11 @@ Feature: Coach assigns water training and resolves scheduling conflicts
       And a coach named "Morgan"
       And a coach named "Sam"
       When I sign in to review requests as "Morgan"
-      And I assign "Shaw training" at "10:00" to a lineup of "Rae, Taylor, Ivy, Finn" using "Kingfisher" with cox "Harper"
+      And I assign training at "10:00" to a lineup of "Rae, Taylor, Ivy, Finn" using "Kingfisher" with cox "Harper"
       Then I see "Training plan assigned."
       When I sign out
       And I sign in to review requests as "Sam"
-      And I assign "Harbour training" at "11:30" to a lineup of "Mina, Kai, Lee, Jo" using "Osprey" with cox "Robin"
+      And I assign training at "11:30" to a lineup of "Mina, Kai, Lee, Jo" using "Osprey" with cox "Robin"
       Then I see "Training plan assigned."
       When I check training availability for "Kingfisher" at "10:00"
       Then the training slot "10:00" is unavailable
@@ -246,10 +240,10 @@ Feature: Coach assigns water training and resolves scheduling conflicts
       And a coach named "Sam"
       And "Mina" has a "<booking status>" request for "Kingfisher" with "Kai"
       When I sign in to review requests as "Sam"
-      And I assign "Coach training" during the booking to a lineup of "<rowers>" using "<boat>" with cox "<cox>"
+      And I assign training during the booking to a lineup of "<rowers>" using "<boat>" with cox "<cox>"
       Then I see "Training plan assigned."
       When I open training plans
-      Then the training plan "Coach training" is listed
+      Then the saved training is listed
       When I sign out
       And I sign in as "Mina"
       Then my requests show "Kingfisher" as "Cancelled"

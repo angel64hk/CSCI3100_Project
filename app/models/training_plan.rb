@@ -4,6 +4,7 @@ class TrainingPlan < ApplicationRecord
   belongs_to :cox, class_name: "User", optional: true
   has_many :training_assignments
   has_many :athletes, through: :training_assignments, source: :user
+  attribute :title, :string, default: "Water training"
   validates :title, :starts_at, :ends_at, presence: true
   validates :starts_at, comparison: { greater_than: -> { Time.current } }, on: :create, allow_nil: true
   validates :ends_at, comparison: { greater_than: :starts_at }, if: -> { starts_at && ends_at }

@@ -1,73 +1,203 @@
-# CSCI3100 Rowing Team Management
+# CSCI3100 Project —— CUHK Rowing Team Management System
 
-Course demonstration for college rowing teams. Built with Ruby 3.3.8, Rails 7.1.5.2 and PostgreSQL.
+## Final team membership
 
-## Booking rules
+Po Hiu Tung (1155212145)
+FU Wen Fei (1155233287) 
 
-- A pending or approved booking holds its boat and participant time slots across colleges.
-- A coach can approve or reject pending requests across colleges. Rejection releases the slot.
-- Only a college captain can form a group and request a boat. Select yourself or another captain from your college as cox and exactly four (4+) or eight (8+) distinct rowers from the same college. The captain may take a seat or organise from shore.
-- Coach-assigned training takes priority over pending and approved boat requests. Assigning a boat to training cancels any overlapping request for that boat, even if its lineup is from another college. Overlapping requests for the training attendees also cancel. A coach cannot save a training plan that overlaps another one of their own. If training from different coaches overlaps and shares a boat or athlete, the existing plan takes priority and the new assignment is rejected. A captain organizes a session through a boat booking, which appears in the participants’ training schedules once approved.
-- Coach-assigned training requires a boat, exactly four rowers for a 4+ or eight for an 8+, and a separate captain as cox.
-- A boat booking or on-water training can start at most one week ahead, measured in Hong Kong time. Coaches edit and cancel their own training plans.
-- Bookings and coach-assigned training use the same eight 90-minute slots from 7:00 am to 7:00 pm in Hong Kong time.
-- Adjacent bookings can share an end/start boundary.
+## Topic
+A web application for booking and maintaining a shared rowing fleet and scheduling on-water training across colleges.
 
-Use `Booking.request` and `Booking#decide` for the booking workflow. Requests lock the boat and the participant records inside a transaction before checking conflicts.
+## Implemented features
 
-## Local verification
+| Feature | What users can do |
+| --- | --- |
+| Sign-in and role permissions | Captain, Crew, and Coach sign in to role-specific workspaces. Server-side checks enforce who can submit requests, make decisions, and change existing records. |
+| Boat booking | A college captain can submit a boat booking request for training by selecting a boat, date, time slot, cox, and crew. Bookings can be made up to one week in advance. The selected cox and crew must belong to the captain’s college, and the cox must be a captain. After submission, the request is marked as Pending. The coach can approve or decline it, and the booking status is updated accordingly. Captains can filter their own bookings by Approved, Declined, or Pending and cancel their own upcoming pending or approved requests. |
+| Training plan assignmnet| A coach can assign a training plan by selecting a boat, date, time slot, cox, and crew. Assignment can be made up to one week in advance. The cox must be a captain from one of the colleges; crew members may come from either college. Coaches can search plans by Hong Kong date, and edit or cancel their own upcoming sessions. A new session cannot conflict with another coach’s training block. If a plan overlaps with a pending or approved captain booking that shares its boat or lineup, the plan takes priority and the booking is cancelled. |
+| Training schedule checking| Crew members and captains can view coach-assigned training sessions and approved captain bookings that they are involved in. Coaches can view all training schedules. Users can filter entries by Hong Kong date and see the date, time, boat, cox, and crew for each entry.|
+| Boat maintenance | All coaches, captains, and crew members can view and filter the status of all boats. Each boat is marked as Ready to Use or Maintenance Required. Crew members and captains can report a fault on any boat. A coach can assign a repair to a captain, then approve the completed repair or return it with a note. The assigned captain can submit a completion record once the repair is finished.|
+| Notification | The workspace displays indicators for unread information and items requiring action such as unread booking decisions, new training assignments, and maintenance actions that need attention |
 
-Start PostgreSQL with a role that can create databases. Use `DATABASE_URL` if needed for your local setup.
+Boat bookings and training assignments can choose one of the eight consecutive 90-minute slots, from 07:00 to 19:00 Hong Kong time. Both can be scheduled up to one week in advance. Pending and approved bookings reserve the boat and lineup for their booked slot across colleges. A decline or cancellation releases the slot. An undecided request expires when its slot ends. Boats with open faults are unavailable for new bookings and training assignments. Any existing bookings or training assignments for those boats are also cancelled..
 
-```sh
+## Known limitations
+**No self-service registration or password reset:**  Users cannot create an account or reset their password on the website. Accounts are created by an administrator or a seed script.
+
+**Training schedule is view-only:**  Captains and crew can view their training schedules. But there is currently no way to enter training results or feedback.
+
+## Local commands
+
+### Setup
+
+```bash
 bundle install
-bin/rails db:prepare
-RAILS_ENV=test bin/rails db:prepare
-bundle exec rspec
-bundle exec cucumber
-```
-
-### Test-driven development
-
-Describe user-visible behavior in a Cucumber scenario and put boundary conditions, permissions, and rejected changes in focused RSpec examples. Run the new tests against the existing behavior to see the expected failure, implement the change, and rerun both suites. For an existing feature, a temporary fault can verify that a regression test fails for the intended reason.
-
-Each Cucumber feature file covers one workflow:
-
-- `features/captain/` covers boat bookings and assigned repairs.
-- `features/coach/` covers booking review, maintenance, and training plans.
-- `features/crew_and_captain/` covers boat status and personal training schedules, with each shared scenario run as both crew and captain.
-
-### Application coverage
-
-After preparing the test database, run:
-
-```sh
-COVERAGE=1 bundle exec rspec
-```
-
-The reporter starts Ruby's built-in `Coverage` before Rails boots and eager-loads the application. It measures executable lines and branch outcomes across every Ruby file under `app/`. Each percentage divides the number of items executed at least once by the total number of executable lines or branch outcomes, respectively. The report lists uncovered lines by file. ERB templates, JavaScript, CSS, migrations, and framework code are outside this Ruby measurement. Cucumber runs separately and exercises user-facing workflows without contributing to the coverage figures.
-
-## Try the app with demo data
-
-Start PostgreSQL, then run the app against a fresh demo database. This keeps the demo separate from any existing development data.
-
-```sh
 export DATABASE_URL=postgresql:///csci3100_rowing_demo
 bin/rails db:prepare
+```
+
+### Database seeding
+
+```bash
 bin/rails db:seed
+```
+
+### Run
+
+
+```bash
 bin/rails server
 ```
 
-Open http://localhost:3000/sign-in. The default password for these local accounts is `RowingDemo2026`. Set `ROWING_DEMO_PASSWORD` when running the seed to choose a different password.
+### Test
 
-| Role | Email | What to try |
-| --- | --- | --- |
-| Captain | `captain@example.test` | View or cancel upcoming bookings, request a 4+ or 8+ boat, inspect your training schedule, and complete the assigned repair on Merlin. |
-| Crew | `crew@example.test` | See the approved booking and past and upcoming training, check the time, boat, cox and crew, and report a fault on a ready boat. |
-| Coach | `coach@example.test` | Review pending bookings from both colleges, edit or assign training with a cross-college lineup, assign the Cormorant fault, and approve or return the Heron repair. |
+```bash
+(
+  set -e
+  export RAILS_ENV=test
+  export DATABASE_URL=postgresql:///csci3100_project_test
+  bin/rails db:prepare
+  bundle exec rspec
+  bundle exec cucumber
+)
+```
 
-The second captain at Chung Chi College (`captain.deputy@example.test`) and the captain at Shaw College (`captain.shaw@example.test`) use the same demo password. Switch accounts to compare the booking lineup and verify who can see or cancel each booking.
+## Runtime versions
 
-Bookings and training use Hong Kong dates. The seed creates upcoming records for tomorrow and a completed session for yesterday. Rerunning it on the same Hong Kong date retains existing demo decisions and avoids duplicate fixtures. To start another clean walkthrough, give the demo database a new name in `DATABASE_URL` and repeat the commands above.
+| Component | Version |
+| --- | --- |
+| Ruby | 3.3.8 |
+| Bundler | 2.6.9 |
+| Rails | 7.1.5.2 |
+| PostgreSQL | 16 in CI and local verification (16.15 locally) |
+| Puma | 7.0.4 |
+| RSpec Rails | 7.1.1 |
+| Cucumber | 9.2.1 |
 
-AI assistance was used to review the proposal, scaffold the Rails application and implement the booking model, web flow and tests.
+## Deployed URL
+https://csci3100-project-vnm9.onrender.com/
+
+## Demo accounts
+
+### Local demo accounts
+
+| Name | Role | College | Login email | Default password |
+| --- | --- | --- | --- | --- |
+| Alex Chan | Captain | Chung Chi College | `captain.cc@example.test` | `RowingDemo2026` |
+| Mina Lee | Crew | Chung Chi College | `crew.cc@example.test` | `RowingDemo2026` |
+| Taylor Wong | Captain | Shaw College | `captain.shaw@example.test` | `RowingDemo2026` |
+| Rae Wong | Crew | Shaw College | `crew.shaw@example.test` | `RowingDemo2026` |
+| Sam Lau | Coach | Cross-college | `coach@example.test` | `RowingDemo2026` |
+
+### Cloud deployment demo accounts
+
+| Name | Role | College | Login email | Default password |
+| --- | --- | --- | --- | --- |
+| Alex Chan | Captain | Chung Chi College | `captain.cc@example.test` | `RowingDemo2026` |
+| Mina Lee | Crew | Chung Chi College | `crew.cc@example.test` | `RowingDemo2026` |
+| Taylor Wong | Captain | Shaw College | `captain.shaw@example.test` | `RowingDemo2026` |
+| Rae Wong | Crew | Shaw College | `crew.shaw@example.test` | `RowingDemo2026` |
+| Sam Lau | Coach | Cross-college | `coach@example.test` | `RowingDemo2026` |
+
+## CI run
+
+### CI run link for submitted version
+[Passing GitHub Actions run for commit `3a683d7`](https://github.com/angel64hk/CSCI3100_Project/actions/runs/47967790070) · [Rails tests runs on `main`](https://github.com/angel64hk/CSCI3100_Project/actions/workflows/tests.yml?query=branch%3Amain)
+
+### Coverage report
+
+| Metric | Local RSpec result |
+| --- | --- |
+| Application Ruby line coverage | 97.35% (515 of 529 executable lines) |
+| Application Ruby branch coverage | 88.58% (225 of 254 branch outcomes) |
+
+### Reproduce coverage
+```bash
+COVERAGE=1 bundle exec rspec
+```
+
+
+## One TDD/BDD iteration
+
+### Story
+As a crew member or captain, I want to filter my personal training schedule by Hong Kong date so I can see the sessions assigned to me that day.
+
+### BDD test
+
+The [Cucumber scenario](features/crew_and_captain/training_schedule.feature#L3) runs once as Crew and once as Captain.
+
+```gherkin
+Scenario Outline: A <role> filters their personal training by date
+  Given a crew member named "Rae" and a captain named "Mina" from Shaw College
+  And a coach named "Sam"
+  And "Sam" has assigned "Shaw training" to "Rae"
+  And a coach named "Morgan"
+  And "Morgan" has assigned "Captain practice" to "Mina"
+  When I sign in to the workspace as "<role>" named "<name>"
+  And I filter my training schedule to the assigned date
+  Then my schedule lists boat "<own boat>"
+  And my schedule does not list boat "<other boat>"
+  When I filter my training schedule to the following date
+  Then I see "No training sessions"
+
+  Examples:
+    | role    | name | own boat                   | other boat                 |
+    | crew    | Rae  | Shaw training boat (4+)    | Captain practice boat (4+) |
+    | captain | Mina | Captain practice boat (4+) | Shaw training boat (4+)    |
+```
+
+### TDD tests
+
+The [matching RSpec example](spec/requests/training_plans_spec.rb#L375) mirrors the Cucumber scenario. Sam assigns Rae to **Shaw training boat**, and Morgan assigns Mina to **Captain practice boat**, both on the same Hong Kong date. Both users are from Shaw, and neither has training the following day.
+
+For each role, RSpec checks the same three outcomes as Cucumber. On the assigned date the athlete sees their own boat and does not see the other boat. On the following date the page shows “No training sessions.”
+
+```ruby
+[[rae, shaw_boat, captain_boat], [mina, captain_boat, shaw_boat]].each do |athlete, own_boat, other_boat|
+  login(athlete)
+  get training_plans_path, params: { date: date.iso8601 }
+  schedule_fields = response.parsed_body.css(".training-day .booking p").map { |field| field.text.squish }
+  expect(schedule_fields).to include("Boat: #{own_boat.display_name}")
+  expect(schedule_fields).not_to include("Boat: #{other_boat.display_name}")
+
+  get training_plans_path, params: { date: date.tomorrow.iso8601 }
+  expect(response.parsed_body.at_css("main").text).to include("No training sessions")
+end
+```
+
+With the test database prepared, run the matching RSpec and Cucumber examples:
+
+```bash
+bundle exec rspec spec/requests/training_plans_spec.rb:375
+bundle exec cucumber features/crew_and_captain/training_schedule.feature:3
+```
+
+### Implementation
+Update the training plans controller to filter training plans by the signed-in user and the selected date. 
+
+The [training plans controller](app/controllers/training_plans_controller.rb) 
+
+**Filter training plans and approved bookings by the selected date in Hong Kong time.**
+
+```ruby
+around_action { |_, action| Time.use_zone(Booking::TIME_ZONE, &action) }
+
+bookings = Booking.not_cancelled.approved.includes(:boat, :cox, :participants)
+plans = TrainingPlan.active
+@schedule_date = training_date(params[:date])
+if @schedule_date
+  day = @schedule_date.in_time_zone...@schedule_date.tomorrow.in_time_zone
+  plans = plans.where(starts_at: day)
+  bookings = bookings.where(starts_at: day)
+end
+```
+**# Keep only plans assigned to the current user and preload their schedule details.**
+```ruby
+assignments = TrainingAssignment.where(user: current_user, training_plan: plans)
+                                .preload(training_plan: [:boat, :cox, :athletes]).to_a
+plans = assignments.map(&:training_plan)
+```
+
+## AI acknowledgements
+
+ChatGPT 6.2 Sol was used during this project to help polish interface，suggest improvements to selected code, and assist with debugging.

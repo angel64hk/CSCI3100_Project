@@ -16,7 +16,7 @@ class TrainingPlansController < ApplicationController
     end
 
     if current_user.coach?
-      plans = plans.includes(:athletes, :boat, :cox, :coach)
+      plans = plans.includes(:athletes, :boat, :cox)
     else
       assignments = TrainingAssignment.where(user: current_user, training_plan: plans)
                                       .preload(training_plan: [:boat, :cox, :athletes]).to_a

@@ -1,4 +1,7 @@
 <% if current_user %>
+  <% if !current_user.coach? && current_user.college %>
+    <h1 class="rowing-college"><%= current_user.college.name %></h1>
+  <% end %>
   <nav class="rowing-actions<%= " rowing-actions--captain" if current_user.captain? %>" aria-label="Team workspace">
     <% if current_user.captain? %>
       <%= link_to "Request a boat", new_booking_path %>

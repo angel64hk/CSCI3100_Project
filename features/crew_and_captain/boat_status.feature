@@ -4,7 +4,8 @@ Feature: Crew and captains view boat status and report faults
     Given a crew member named "Rae" and a captain named "Mina" from Shaw College
     And a ready boat named "Kingfisher"
     When I sign in to the workspace as "<role>" named "<name>"
-    And I open the boat status page
+    Then my home page shows "Shaw College" as my college
+    When I open the boat status page
     Then I see "Ready to use"
     When I report "Damaged foot stretcher" on the boat status page
     Then I see "Maintenance required"

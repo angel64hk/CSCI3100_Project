@@ -214,6 +214,49 @@ RSpec.describe "Booking access", type: :request do
     end
   end
 
+  describe "filtering the captain's booking requests" do
+    it "filters only the captain's own requests by their displayed status" do
+      starts_at = Time.iso8601("2026-12-10T10:00:00+08:00")
+      coach = User.create!(name: "Coach", role: :coach)
+      create_booking = lambda do |requester, selected_boat, start|
+        *rowers, cox = lineup(requester)
+        Booking.request(boat: selected_boat, requester: requester, participants: rowers, cox: cox,
+                        starts_at: start, ends_at: start + Booking::SLOT_LENGTH)
+      end
+
+      expired = create_booking.call(member, boat, starts_at - 3.days)
+      pending = create_booking.call(member, boat, starts_at)
+      approved = create_booking.call(member, boat, starts_at + Booking::SLOT_LENGTH)
+      declined = create_booking.call(member, boat, starts_at + 2 * Booking::SLOT_LENGTH)
+      cancelled = create_booking.call(member, boat, starts_at + 3 * Booking::SLOT_LENGTH)
+      other = create_booking.call(outsider, Boat.create!(name: "Other college boat"), starts_at)
+      expect([expired, pending, approved, declined, cancelled, other]).to all(be_persisted)
+      expect(approved.decide(coach: coach, decision: "approved")).to be(true)
+      expect(declined.decide(coach: coach, decision: "rejected")).to be(true)
+      expect(cancelled.cancel).to be(true)
+      travel_to(starts_at - 2.days)
+
+      post sign_in_path, params: { email: member.email, password: "practice-password" }
+      get bookings_path, params: { view: "pending" }
+      expect(response.parsed_body.css('select[name="view"] option').map(&:text))
+        .to eq(["All requests", "Approved", "Declined", "Pending"])
+      expect(response.parsed_body.css("li.booking .booking-status").map(&:text)).to eq(["Pending"])
+      expect(response.parsed_body.text).not_to include("Other college boat")
+      expect(approved.reload).to be_decision_unread
+      expect(declined.reload).to be_decision_unread
+
+      { "approved" => "Approved", "rejected" => "Declined" }.each do |view, label|
+        get bookings_path, params: { view: view }
+        expect(response.parsed_body.css("li.booking .booking-status").map(&:text)).to eq([label])
+        expect(response.parsed_body.at_css('select[name="view"] option[selected]').text).to eq(label)
+      end
+
+      get bookings_path
+      expect(response.parsed_body.css("li.booking .booking-status").map(&:text))
+        .to contain_exactly("Pending", "Approved", "Declined", "Cancelled", "Expired")
+    end
+  end
+
   describe "coach review of pending requests" do
     it "prevents crew and captains from deciding another member's booking" do
       booking = Booking.request(boat: boat, requester: outsider, participants: lineup(outsider).first(4), cox: lineup(outsider).last,
