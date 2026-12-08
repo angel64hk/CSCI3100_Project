@@ -102,7 +102,7 @@ https://csci3100-project-vnm9.onrender.com/
 ## CI run
 
 ### CI run link for submitted version
-[Passing GitHub Actions run for commit `3a683d7`](https://github.com/angel64hk/CSCI3100_Project/actions/runs/47967790070) · [Rails tests runs on `main`](https://github.com/angel64hk/CSCI3100_Project/actions/workflows/tests.yml?query=branch%3Amain)
+[Passing GitHub Actions run for commit `4d6d001bd8c9a38a3e41e3190b0439808949f812`](https://github.com/angel64hk/CSCI3100_Project/actions/runs/48020405168) 
 
 ### Coverage report
 
@@ -112,8 +112,15 @@ https://csci3100-project-vnm9.onrender.com/
 | Application Ruby branch coverage | 88.58% (225 of 254 branch outcomes) |
 
 ### Reproduce coverage
+After run the command, a coverage report is generated and saved
 ```bash
-COVERAGE=1 bundle exec rspec
+(
+  set -e -o pipefail
+  export RAILS_ENV=test
+  export DATABASE_URL=postgresql:///csci3100_project_test
+  bin/rails db:prepare
+  COVERAGE=1 bundle exec rspec 2>&1 | tee /tmp/rowing-coverage.txt
+)
 ```
 
 
@@ -175,9 +182,9 @@ bundle exec cucumber features/crew_and_captain/training_schedule.feature:3
 ### Implementation
 Update the training plans controller to filter training plans by the signed-in user and the selected date. 
 
-The [training plans controller](app/controllers/training_plans_controller.rb) 
+**The [training plans controller:](app/controllers/training_plans_controller.rb)**
 
-**Filter training plans and approved bookings by the selected date in Hong Kong time.**
+Filter training plans and approved bookings by the selected date in Hong Kong time:
 
 ```ruby
 around_action { |_, action| Time.use_zone(Booking::TIME_ZONE, &action) }
@@ -191,7 +198,7 @@ if @schedule_date
   bookings = bookings.where(starts_at: day)
 end
 ```
-**# Keep only plans assigned to the current user and preload their schedule details.**
+Further filter by the current user:
 ```ruby
 assignments = TrainingAssignment.where(user: current_user, training_plan: plans)
                                 .preload(training_plan: [:boat, :cox, :athletes]).to_a
