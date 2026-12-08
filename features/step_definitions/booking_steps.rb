@@ -78,9 +78,9 @@ Then('my requests show {string} as {string}') do |boat, status|
 end
 
 When('I filter my booking requests by {string}') do |filter|
-  within("form[data-booking-status-filter]") do
+  within("form.list-filter") do
     select filter, from: "Booking status"
-    click_button "Apply filter"
+    click_button "Show status"
   end
 end
 

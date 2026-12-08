@@ -8,14 +8,13 @@
 <h1><%= @heading || "My booking requests" %></h1>
 <% if current_user.captain? %>
   <p><%= link_to "Request a boat", new_booking_path, class: "action" %></p>
-  <%= javascript_include_tag "booking_status_filter", defer: true %>
-  <%= form_with url: bookings_path, method: :get, class: "list-filter", data: { booking_status_filter: true } do |form| %>
+  <%= form_with url: bookings_path, method: :get, class: "list-filter" do |form| %>
     <div>
       <%= form.label :view, "Booking status" %>
       <%= form.select :view, options_for_select([["All requests", ""], ["Approved", "approved"],
                                                 ["Declined", "rejected"], ["Pending", "pending"]], params[:view]) %>
     </div>
-    <%= form.submit "Apply filter" %>
+    <%= form.submit "Show status" %>
   <% end %>
 <% else %>
   <% current_view = params[:view].presence_in(%w[reviewed expired]) %>
