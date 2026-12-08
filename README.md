@@ -102,7 +102,7 @@ https://csci3100-project-vnm9.onrender.com/
 ## CI run
 
 ### CI run link for submitted version
-[Passing GitHub Actions run for commit `4d6d001bd8c9a38a3e41e3190b0439808949f812`](https://github.com/angel64hk/CSCI3100_Project/actions/runs/48020405168) 
+[Passing GitHub Actions run for submitted version](https://github.com/angel64hk/CSCI3100_Project/actions) 
 
 ### Coverage report
 
@@ -112,14 +112,14 @@ https://csci3100-project-vnm9.onrender.com/
 | Application Ruby branch coverage | 88.58% (225 of 254 branch outcomes) |
 
 ### Reproduce coverage
-After run the command, a coverage report is generated and saved
+After run the command, a coverage report is generated and saved in the the current project directory.
 ```bash
 (
   set -e -o pipefail
   export RAILS_ENV=test
   export DATABASE_URL=postgresql:///csci3100_project_test
   bin/rails db:prepare
-  COVERAGE=1 bundle exec rspec 2>&1 | tee /tmp/rowing-coverage.txt
+  COVERAGE=1 bundle exec rspec 2>&1 | tee rowing-coverage.txt
 )
 ```
 

@@ -25,7 +25,7 @@
 /home/kiki/.rbenv/versions/3.3.8/lib/ruby/gems/3.3.0/gems/rspec-rails-7.1.1/lib/rspec/rails/matchers/have_http_status.rb:219: warning: Status code :unprocessable_entity is deprecated and will be removed in a future version of Rack. Please use :unprocessable_content instead.
 ./home/kiki/.rbenv/versions/3.3.8/lib/ruby/gems/3.3.0/gems/actionpack-7.1.5.2/lib/action_controller/metal/rendering.rb:207: warning: Status code :unprocessable_entity is deprecated and will be removed in a future version of Rack. Please use :unprocessable_content instead.
 /home/kiki/.rbenv/versions/3.3.8/lib/ruby/gems/3.3.0/gems/rspec-rails-7.1.1/lib/rspec/rails/matchers/have_http_status.rb:219: warning: Status code :unprocessable_entity is deprecated and will be removed in a future version of Rack. Please use :unprocessable_content instead.
-......../home/kiki/.rbenv/versions/3.3.8/lib/ruby/gems/3.3.0/gems/actionpack-7.1.5.2/lib/action_controller/metal/rendering.rb:207: warning: Status code :unprocessable_entity is deprecated and will be removed in a future version of Rack. Please use :unprocessable_content instead.
+........./home/kiki/.rbenv/versions/3.3.8/lib/ruby/gems/3.3.0/gems/actionpack-7.1.5.2/lib/action_controller/metal/rendering.rb:207: warning: Status code :unprocessable_entity is deprecated and will be removed in a future version of Rack. Please use :unprocessable_content instead.
 /home/kiki/.rbenv/versions/3.3.8/lib/ruby/gems/3.3.0/gems/actionpack-7.1.5.2/lib/action_controller/metal/rendering.rb:207: warning: Status code :unprocessable_entity is deprecated and will be removed in a future version of Rack. Please use :unprocessable_content instead.
 /home/kiki/.rbenv/versions/3.3.8/lib/ruby/gems/3.3.0/gems/rspec-rails-7.1.1/lib/rspec/rails/matchers/have_http_status.rb:219: warning: Status code :unprocessable_entity is deprecated and will be removed in a future version of Rack. Please use :unprocessable_content instead.
 ./home/kiki/.rbenv/versions/3.3.8/lib/ruby/gems/3.3.0/gems/actionpack-7.1.5.2/lib/action_controller/metal/rendering.rb:207: warning: Status code :unprocessable_entity is deprecated and will be removed in a future version of Rack. Please use :unprocessable_content instead.
@@ -57,7 +57,7 @@
 /home/kiki/.rbenv/versions/3.3.8/lib/ruby/gems/3.3.0/gems/rspec-rails-7.1.1/lib/rspec/rails/matchers/have_http_status.rb:219: warning: Status code :unprocessable_entity is deprecated and will be removed in a future version of Rack. Please use :unprocessable_content instead.
 ..../home/kiki/.rbenv/versions/3.3.8/lib/ruby/gems/3.3.0/gems/actionpack-7.1.5.2/lib/action_controller/metal/rendering.rb:207: warning: Status code :unprocessable_entity is deprecated and will be removed in a future version of Rack. Please use :unprocessable_content instead.
 /home/kiki/.rbenv/versions/3.3.8/lib/ruby/gems/3.3.0/gems/rspec-rails-7.1.1/lib/rspec/rails/matchers/have_http_status.rb:219: warning: Status code :unprocessable_entity is deprecated and will be removed in a future version of Rack. Please use :unprocessable_content instead.
-.../home/kiki/.rbenv/versions/3.3.8/lib/ruby/gems/3.3.0/gems/actionpack-7.1.5.2/lib/action_controller/metal/rendering.rb:207: warning: Status code :unprocessable_entity is deprecated and will be removed in a future version of Rack. Please use :unprocessable_content instead.
+...../home/kiki/.rbenv/versions/3.3.8/lib/ruby/gems/3.3.0/gems/actionpack-7.1.5.2/lib/action_controller/metal/rendering.rb:207: warning: Status code :unprocessable_entity is deprecated and will be removed in a future version of Rack. Please use :unprocessable_content instead.
 /home/kiki/.rbenv/versions/3.3.8/lib/ruby/gems/3.3.0/gems/rspec-rails-7.1.1/lib/rspec/rails/matchers/have_http_status.rb:219: warning: Status code :unprocessable_entity is deprecated and will be removed in a future version of Rack. Please use :unprocessable_content instead.
 /home/kiki/.rbenv/versions/3.3.8/lib/ruby/gems/3.3.0/gems/actionpack-7.1.5.2/lib/action_controller/metal/rendering.rb:207: warning: Status code :unprocessable_entity is deprecated and will be removed in a future version of Rack. Please use :unprocessable_content instead.
 /home/kiki/.rbenv/versions/3.3.8/lib/ruby/gems/3.3.0/gems/rspec-rails-7.1.1/lib/rspec/rails/matchers/have_http_status.rb:219: warning: Status code :unprocessable_entity is deprecated and will be removed in a future version of Rack. Please use :unprocessable_content instead.
@@ -67,8 +67,8 @@
 /home/kiki/.rbenv/versions/3.3.8/lib/ruby/gems/3.3.0/gems/rspec-rails-7.1.1/lib/rspec/rails/matchers/have_http_status.rb:219: warning: Status code :unprocessable_entity is deprecated and will be removed in a future version of Rack. Please use :unprocessable_content instead.
 .
 
-Finished in 9.6 seconds (files took 2.04 seconds to load)
-58 examples, 0 failures
+Finished in 11.71 seconds (files took 2.64 seconds to load)
+61 examples, 0 failures
 
 
 Application Ruby coverage
@@ -76,15 +76,15 @@ app/channels/application_cable/channel.rb: 2/2 lines, 0/0 branches
 app/channels/application_cable/connection.rb: 2/2 lines, 0/0 branches
 app/controllers/application_controller.rb: 7/7 lines, 4/4 branches
 app/controllers/boats_controller.rb: 13/13 lines, 8/8 branches
-app/controllers/bookings_controller.rb: 86/89 lines, 46/49 branches
-  Uncovered lines: 14, 16, 35
-app/controllers/home_controller.rb: 4/4 lines, 4/4 branches
-app/controllers/maintenance_duties_controller.rb: 46/49 lines, 21/24 branches
-  Uncovered lines: 10, 26, 74
+app/controllers/bookings_controller.rb: 89/92 lines, 50/53 branches
+  Uncovered lines: 14, 16, 39
+app/controllers/home_controller.rb: 2/2 lines, 0/0 branches
+app/controllers/maintenance_duties_controller.rb: 46/49 lines, 19/22 branches
+  Uncovered lines: 10, 25, 74
 app/controllers/sessions_controller.rb: 13/16 lines, 2/4 branches
   Uncovered lines: 3, 21, 22
-app/controllers/training_plans_controller.rb: 89/92 lines, 34/42 branches
-  Uncovered lines: 12, 81, 97
+app/controllers/training_plans_controller.rb: 90/92 lines, 35/42 branches
+  Uncovered lines: 83, 99
 app/controllers/training_results_controller.rb: 11/11 lines, 3/4 branches
 app/helpers/application_helper.rb: 13/13 lines, 12/12 branches
 app/jobs/application_job.rb: 1/1 lines, 0/0 branches
@@ -96,8 +96,8 @@ app/models/booking.rb: 91/91 lines, 45/51 branches
 app/models/booking_participant.rb: 3/3 lines, 0/0 branches
 app/models/college.rb: 2/2 lines, 0/0 branches
 app/models/training_assignment.rb: 12/12 lines, 4/4 branches
-app/models/training_plan.rb: 66/69 lines, 32/38 branches
-  Uncovered lines: 32, 33, 62
+app/models/training_plan.rb: 67/70 lines, 32/38 branches
+  Uncovered lines: 33, 34, 63
 app/models/user.rb: 17/17 lines, 1/2 branches
-Line coverage: 512/527 (97.15%)
-Branch coverage: 226/256 (88.28%)
+Line coverage: 515/529 (97.35%)
+Branch coverage: 225/254 (88.58%)
