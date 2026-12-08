@@ -7,9 +7,12 @@ Rails.application.routes.draw do
   post "bookings/calendar", to: "bookings#new", as: :booking_calendar
   resources :bookings, only: [:index, :new, :create] do
     patch :review, on: :member
+    patch :cancel, on: :member
   end
   resources :training_results, only: :update
-  resources :training_plans, only: [:index, :new, :create]
+  resources :training_plans, only: [:index, :new, :create, :edit, :update, :destroy] do
+    get :availability, on: :collection
+  end
   resources :boats, only: :index do
     post :report, on: :member
   end
@@ -18,6 +21,7 @@ Rails.application.routes.draw do
       patch :assign
       patch :complete
       patch :restore
+      patch :reject_repair
     end
   end
   root "home#index"

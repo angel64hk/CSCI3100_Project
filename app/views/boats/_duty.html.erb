@@ -1,25 +1,57 @@
 <% if report.captain %>
-  <p>Duty: <strong><%= report.completed_at? ? "Completed" : "To do" %></strong> · Assigned to <%= report.captain.name %> by <%= report.assigned_by.name %></p>
-  <% if report.completed_at? %>
-    <%= simple_format(h(report.completion_note)) %>
+  <p><strong>Assigned to:</strong> <%= report.captain.name %></p>
+  <p><strong>Assigned by:</strong> <%= report.assigned_by.name %></p>
+  <p><strong>Progress:</strong>
     <% if report.restored_at? %>
-      <p>Returned to service <%= report.restored_at.in_time_zone("Hong Kong").strftime("%d %b %Y, %H:%M") %></p>
-    <% elsif current_user.coach? %>
-      <%= button_to "Return boat to service", restore_maintenance_duty_path(report), method: :patch %>
+      Request closed
+    <% elsif report.completed_at? %>
+      Repair completed, awaiting coach action
+    <% elsif report.completion_note.present? %>
+      Repair returned for further work
+    <% else %>
+      Awaiting repair
     <% end %>
-  <% elsif current_user == report.captain %>
+  </p>
+  <% if report.completed_at? %>
+    <p><strong>Completed at:</strong>
+      <time datetime="<%= report.completed_at.iso8601 %>"><%= report.completed_at.in_time_zone(Booking::TIME_ZONE).strftime("%d %b %Y, %H:%M") %></time>
+    </p>
+    <p><strong>Completion record:</strong> <span class="record-note"><%= report.completion_note %></span></p>
+    <% if report.restored_at? %>
+      <p><strong>Closed at:</strong> <%= report.restored_at.in_time_zone(Booking::TIME_ZONE).strftime("%d %b %Y, %H:%M") %></p>
+    <% elsif current_user.coach? %>
+      <div class="repair-review">
+        <%= button_to "Approve repair", restore_maintenance_duty_path(report), method: :patch %>
+        <%= form_with url: reject_repair_maintenance_duty_path(report), method: :patch, class: "stack repair-return" do |form| %>
+          <div>
+            <%= form.label :return_note, "Return note (optional)", for: dom_id(report, :return_note) %>
+            <%= form.text_area :return_note, id: dom_id(report, :return_note), rows: 3 %>
+          </div>
+          <%= form.submit "Send back for repair", class: "secondary" %>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+  <% if report.return_note.present? && (current_user.coach? || current_user == report.captain) %>
+    <p><strong>Coach’s return note:</strong> <span class="record-note"><%= report.return_note %></span></p>
+  <% end %>
+  <% if !report.completed_at? && report.completion_note.present? %>
+    <p><strong>Previous completion record:</strong> <span class="record-note"><%= report.completion_note %></span></p>
+  <% end %>
+  <% if !report.completed_at? && current_user == report.captain %>
     <%= form_with url: complete_maintenance_duty_path(report), method: :patch, class: "stack" do |form| %>
       <%= form.label :completion_note, "Work done and boat condition", for: dom_id(report, :completion_note) %>
       <%= form.text_area :completion_note, id: dom_id(report, :completion_note), required: true %>
       <%= form.submit "Mark duty completed" %>
     <% end %>
   <% end %>
-<% elsif current_user.coach? %>
-  <%= form_with url: assign_maintenance_duty_path(report), method: :patch, class: "stack" do |form| %>
-    <%= form.label :captain_id, "Assign maintenance to", for: dom_id(report, :captain) %>
-    <%= form.collection_select :captain_id, @captains, :id, ->(c) { "#{c.name} · #{c.college.name}" }, { prompt: "Choose a captain" }, id: dom_id(report, :captain), required: true %>
-    <%= form.submit "Assign duty" %>
-  <% end %>
 <% else %>
-  <p>Awaiting captain assignment</p>
+  <p><strong>Progress:</strong> Awaiting coach action</p>
+  <% if current_user.coach? %>
+    <%= form_with url: assign_maintenance_duty_path(report), method: :patch, class: "stack" do |form| %>
+      <%= form.label :captain_id, "Assign maintenance to", for: dom_id(report, :captain) %>
+      <%= form.collection_select :captain_id, @captains, :id, ->(c) { "#{c.name} (#{c.college.name})" }, { prompt: "Choose a captain" }, id: dom_id(report, :captain), required: true %>
+      <%= form.submit "Assign duty" %>
+    <% end %>
+  <% end %>
 <% end %>

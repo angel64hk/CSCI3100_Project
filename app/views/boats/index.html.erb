@@ -1,11 +1,20 @@
 <h1>Boat status</h1>
-<% if @boats.empty? %><p>No boats on the roster.</p><% end %>
-<ul class="bookings">
+<%= form_with url: boats_path, method: :get, class: "list-filter" do |form| %>
+  <div>
+    <%= form.label :status, "Filter boats by status" %>
+    <%= form.select :status, [["All boats", ""], ["Maintenance required", "maintenance"], ["Ready to use", "ready"]],
+                    selected: @boat_status %>
+  </div>
+  <%= form.submit "Show boats" %>
+<% end %>
+<% if @boats.empty? %><p><%= @boat_status ? "No boats match this status." : "No boats on the roster." %></p><% end %>
+<ul class="boat-roster">
   <% @boats.each do |boat| %>
-    <li class="booking">
+    <li class="boat-roster-item">
       <h2><%= boat.display_name %></h2>
-      <p><%= boat.ready? ? "Ready to use" : "Maintenance required" %></p>
-      <% if current_user.can_report_boat? && boat.ready? %>
+      <% active_reports, past_reports = boat.boat_reports.partition { |report| !report.restored_at? } %>
+      <p><strong>Status:</strong> <%= boat.ready? ? "Ready to use" : "Maintenance required" %></p>
+      <% if current_user.can_report_boat? %>
         <details>
           <summary>Report a problem</summary>
           <%= form_with url: report_boat_path(boat), class: "stack" do |form| %>
@@ -17,19 +26,14 @@
           <% end %>
         </details>
       <% end %>
-      <% if boat.boat_reports.any? %>
-        <details <%= "open" unless boat.ready? %>>
-          <summary>Maintenance reports (<%= boat.boat_reports.size %>)</summary>
-          <ol>
-            <% boat.boat_reports.each do |report| %>
-              <li>
-                <strong><%= report.reporter.name %></strong> ·
-                <time datetime="<%= report.created_at.iso8601 %>"><%= report.created_at.in_time_zone("Hong Kong").strftime("%d %b %Y, %H:%M") %></time>
-                <%= simple_format(h(report.note)) %>
-                <%= render "duty", report: report %>
-              </li>
-            <% end %>
-          </ol>
+      <% if active_reports.any? %>
+        <h3>Maintenance requests</h3>
+        <ul class="boat-maintenance"><%= render partial: "report", collection: active_reports %></ul>
+      <% end %>
+      <% if past_reports.any? %>
+        <details>
+          <summary>Maintenance history (<%= past_reports.size %>)</summary>
+          <ul class="boat-maintenance"><%= render partial: "report", collection: past_reports %></ul>
         </details>
       <% end %>
     </li>

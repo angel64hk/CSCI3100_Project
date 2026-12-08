@@ -1,0 +1,8 @@
+<li>
+  <p><strong>Reported by:</strong> <%= report.reporter.name %></p>
+  <p><strong>Reported at:</strong>
+    <time datetime="<%= report.created_at.iso8601 %>"><%= report.created_at.in_time_zone(Booking::TIME_ZONE).strftime("%d %b %Y, %H:%M") %></time>
+  </p>
+  <p><strong>Reported issue:</strong> <span class="record-note"><%= report.note %></span></p>
+  <%= render "boats/duty", report: report %>
+</li>

@@ -7,9 +7,14 @@
 <% end %>
 <h1><%= @heading || "My booking requests" %></h1>
 <% if current_user.coach? %>
-  <%= link_to "Pending requests", bookings_path %> ·
-  <%= link_to "Reviewed requests", bookings_path(view: "reviewed") %> ·
-  <%= link_to "Expired requests", bookings_path(view: "expired") %>
+  <% current_view = params[:view].presence_in(%w[reviewed expired]) %>
+  <nav class="booking-filters" aria-label="Booking request status">
+    <% { nil => "Pending requests", "reviewed" => "Reviewed requests", "expired" => "Expired requests" }.each do |view, label| %>
+      <%= button_to label, bookings_path, method: :get, params: { view: view },
+                    class: ("secondary" unless view == current_view),
+                    aria: { current: ("page" if view == current_view) } %>
+    <% end %>
+  </nav>
 <% end %>
 <% if current_user.captain? %>
   <%= link_to "Request a boat", new_booking_path, class: "action" %>
@@ -31,33 +36,58 @@
             <span class="notification-dot" role="img" aria-label="Updated booking status"></span>
           <% end %>
         </h2>
-        <p><%= booking.starts_at.strftime("%d %b %Y, %H:%M") %> – <%= booking.ends_at.strftime("%d %b %Y, %H:%M") %></p>
+        <p><strong>Starts at:</strong> <%= booking.starts_at.strftime("%d %b %Y, %H:%M") %></p>
+        <p><strong>Ends at:</strong> <%= booking.ends_at.strftime("%d %b %Y, %H:%M") %></p>
         <% if current_user.coach? %>
-          <p>Requested by <%= booking.requester.name %> · <%= booking.requester.college&.name %></p>
+          <p><strong>Requested by:</strong> <%= booking.requester.name %></p>
+          <p><strong>College:</strong> <%= booking.requester.college&.name %></p>
         <% end %>
-        <% if booking.cox %><p>Cox: <%= booking.cox.name %></p><% end %>
-        <p>Crew: <%= booking.participants.reject { |person| person.id == booking.cox_id }.map(&:name).sort.join(", ") %></p>
+        <% if booking.cox %><p><strong>Cox:</strong> <%= booking.cox.name %></p><% end %>
+        <p><strong>Crew:</strong> <%= booking.participants.reject { |person| person.id == booking.cox_id }.map(&:name).sort.join(", ") %></p>
         <details>
           <summary>Status history</summary>
           <ol>
-            <li>Submitted as pending by <%= booking.requester.name %> · <%= booking.created_at.strftime("%d %b %Y, %H:%M") %></li>
+            <li>
+              <p><strong>Status:</strong> Submitted as pending</p>
+              <p><strong>Submitted by:</strong> <%= booking.requester.name %></p>
+              <p><strong>Submitted at:</strong> <%= booking.created_at.strftime("%d %b %Y, %H:%M") %></p>
+            </li>
             <% unless booking.pending? %>
-              <li><%= booking.approved? ? "Approved" : "Declined" %>
+              <li>
+                <p><strong>Status:</strong> <%= booking.approved? ? "Approved" : "Declined" %></p>
                 <% if booking.reviewed_at %>
-                  by <%= booking.reviewer.name %> · <%= booking.reviewed_at.strftime("%d %b %Y, %H:%M") %>
+                  <p><strong>Reviewed by:</strong> <%= booking.reviewer.name %></p>
+                  <p><strong>Reviewed at:</strong> <%= booking.reviewed_at.strftime("%d %b %Y, %H:%M") %></p>
                 <% else %>
-                  · Reviewer and decision time were not recorded for this earlier booking.
+                  <p><strong>Review details:</strong> Reviewer and decision time were not recorded.</p>
                 <% end %>
               </li>
             <% end %>
             <% if booking.cancelling_plan %>
-              <li>Cancelled due to training · <%= booking.cancelling_plan.title %> · <%= booking.cancelling_plan.created_at.strftime("%d %b %Y, %H:%M") %></li>
+              <li>
+                <p><strong>Status:</strong> Cancelled due to training</p>
+                <p><strong>Training plan:</strong> <%= booking.cancelling_plan.title %></p>
+                <p><strong>Training assigned at:</strong> <%= booking.cancelling_plan.created_at.strftime("%d %b %Y, %H:%M") %></p>
+              </li>
+            <% end %>
+            <% if booking.cancelled_at? %>
+              <li>
+                <p><strong>Status:</strong> Cancelled</p>
+                <p><strong>Cancelled by:</strong> <%= booking.requester.name %></p>
+                <p><strong>Cancelled at:</strong> <%= booking.cancelled_at.strftime("%d %b %Y, %H:%M") %></p>
+              </li>
             <% end %>
             <% if booking.expired? %>
-              <li>Expired · <%= booking.ends_at.strftime("%d %b %Y, %H:%M") %></li>
+              <li>
+                <p><strong>Status:</strong> Expired</p>
+                <p><strong>Expired at:</strong> <%= booking.ends_at.strftime("%d %b %Y, %H:%M") %></p>
+              </li>
             <% end %>
           </ol>
         </details>
+        <% if current_user.captain? && booking.cancellable? %>
+          <%= button_to "Cancel booking", cancel_booking_path(booking), method: :patch, class: "secondary" %>
+        <% end %>
         <% if current_user.coach? && status == "pending" %>
           <%= form_with url: review_booking_path(booking), method: :patch do %>
             <%= button_tag "Approve", name: "decision", value: "approved" %>

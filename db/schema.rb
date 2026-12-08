@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_06_050000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_08_010000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -25,6 +25,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_06_050000) do
     t.text "completion_note"
     t.datetime "completed_at"
     t.datetime "restored_at"
+    t.text "return_note"
     t.index ["assigned_by_id"], name: "index_boat_reports_on_assigned_by_id"
     t.index ["boat_id"], name: "index_boat_reports_on_boat_id"
     t.index ["captain_id"], name: "index_boat_reports_on_captain_id"
@@ -35,7 +36,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_06_050000) do
     t.string "name", null: false
     t.boolean "ready", default: true, null: false
     t.string "boat_class", default: "4+", null: false
-    t.check_constraint "boat_class::text = ANY (ARRAY['4+'::character varying, '8+'::character varying]::text[])", name: "boat_class_supported"
+    t.check_constraint "boat_class::text = ANY (ARRAY['4+'::character varying::text, '8+'::character varying::text])", name: "boat_class_supported"
   end
 
   create_table "booking_participants", force: :cascade do |t|
@@ -59,6 +60,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_06_050000) do
     t.datetime "reviewed_at"
     t.bigint "cancelling_plan_id"
     t.boolean "decision_unread", default: false, null: false
+    t.datetime "cancelled_at"
     t.index ["boat_id"], name: "index_bookings_on_boat_id"
     t.index ["cancelling_plan_id"], name: "index_bookings_on_cancelling_plan_id"
     t.index ["cox_id"], name: "index_bookings_on_cox_id"
@@ -91,7 +93,12 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_06_050000) do
     t.datetime "ends_at", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "boat_id"
+    t.datetime "cancelled_at"
+    t.bigint "cox_id"
+    t.index ["boat_id"], name: "index_training_plans_on_boat_id"
     t.index ["coach_id"], name: "index_training_plans_on_coach_id"
+    t.index ["cox_id"], name: "index_training_plans_on_cox_id"
     t.check_constraint "ends_at > starts_at", name: "training_time_order"
   end
 
@@ -118,6 +125,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_06_050000) do
   add_foreign_key "bookings", "users", column: "reviewer_id"
   add_foreign_key "training_assignments", "training_plans"
   add_foreign_key "training_assignments", "users"
+  add_foreign_key "training_plans", "boats"
   add_foreign_key "training_plans", "users", column: "coach_id"
+  add_foreign_key "training_plans", "users", column: "cox_id"
   add_foreign_key "users", "colleges"
 end

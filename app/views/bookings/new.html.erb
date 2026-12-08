@@ -1,4 +1,3 @@
-<%= link_to "My booking requests", bookings_path %>
 <h1>Request a boat</h1>
 <%= javascript_include_tag "booking_calendar", defer: true %>
 <% if @booking.errors.any? %>
@@ -15,15 +14,7 @@
       <%= form.collection_select :boat_id, @boats, :id, :display_name, { prompt: "Select a boat" }, required: true %>
     </div>
     <%= render "calendar" %>
-    <fieldset>
-      <legend>Lineup</legend>
-      <%= form.label :cox_id, "Cox" %>
-      <%= form.collection_select :cox_id, @captains, :id, :name, { prompt: "Select a college captain" }, required: true %>
-      <p>Select four rowers for a 4+ or eight for an 8+. You can take one seat yourself.</p>
-      <%= form.collection_check_boxes :participant_ids, @teammates, :id, :name, { checked: @participant_ids } do |option| %>
-        <%= option.label(class: "choice") { option.check_box + " " + option.text } %>
-      <% end %>
-    </fieldset>
+    <%= render "lineup", form: form %>
     <%= form.submit "Submit request" %>
   <% end %>
 <% end %>

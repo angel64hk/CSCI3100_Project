@@ -6,12 +6,14 @@ class BookingsController < ApplicationController
   before_action :prepare_form, only: [:new, :create]
 
   def index
+    return redirect_to training_plans_path if current_user.crew?
+
     if current_user.coach?
       scope, @heading, @empty_message = case params[:view]
       when "expired"
         [Booking.expired, "Expired booking requests", "No expired requests."]
       when "reviewed"
-        [Booking.where(status: [:approved, :rejected]).or(Booking.where.not(cancelling_plan_id: nil)), "Reviewed booking requests", "No reviewed requests yet."]
+        [Booking.where(status: [:approved, :rejected]).or(Booking.cancelled), "Reviewed booking requests", "No reviewed requests yet."]
       else
         [Booking.awaiting_review, "Pending booking requests", "No booking requests are waiting for review."]
       end
@@ -34,11 +36,22 @@ class BookingsController < ApplicationController
     end
   end
 
+  def cancel
+    return head :forbidden unless current_user.captain?
+
+    booking = Booking.where(requester: current_user).find(params[:id])
+    if booking.cancel
+      redirect_to bookings_path, status: :see_other, notice: "Booking cancelled."
+    else
+      redirect_to bookings_path, status: :see_other, alert: "Only upcoming pending or approved bookings can be cancelled."
+    end
+  end
+
   def new
   end
 
   def create
-    slot = @slots.find { |period| period.begin.strftime("%H:%M") == @selected_start }
+    slot = @selected_slot
     @booking.errors.add(:boat, "must be selected") unless @booking.boat
     @booking.errors.add(:base, "Choose a date on the calendar.") unless @date
     @booking.errors.add(:base, "Choose one of the listed time slots.") unless slot
@@ -63,7 +76,10 @@ class BookingsController < ApplicationController
   end
 
   def require_captain
-    redirect_to bookings_path, alert: "Only college captains can request a boat." unless current_user.captain?
+    return if current_user.captain?
+
+    destination = current_user.crew? ? training_plans_path : bookings_path
+    redirect_to destination, alert: "Only college captains can request a boat."
   end
 
   def prepare_form
@@ -77,20 +93,39 @@ class BookingsController < ApplicationController
     @booking = Booking.new(cox: @cox, boat_id: attributes[:boat_id], participants: @teammates.where(id: @participant_ids))
 
     @date = calendar_date(attributes[:date])
-    @month = (calendar_date(params[:month]) || @date || calendar_date(attributes[:calendar_month]) || Date.current).beginning_of_month
+    now = Time.current
+    window_end = now + Booking::ADVANCE_WINDOW
+    @bookable_dates = now.to_date..window_end.to_date
+    month = calendar_date(params[:month]) || @date || calendar_date(attributes[:calendar_month]) || now.to_date
+    @month = month.beginning_of_month.clamp(@bookable_dates.begin.beginning_of_month, @bookable_dates.end.beginning_of_month)
     @selected_start = attributes[:slot]
     @date = nil unless @date&.beginning_of_month == @month
-    @slots = @date ? Booking.slots_on(@date).select { |slot| slot.begin >= Time.current } : []
+    @slots = @date ? Booking.slots_on(@date).select { |slot| slot.begin.between?(now, window_end) } : []
+    @selected_slot = @slots.find { |slot| slot.begin.strftime("%H:%M") == @selected_start }
     @busy_slots = []
+    @unavailable_lineup_ids = []
     return if @slots.empty? || !@booking.boat
 
-    crew_ids = [@cox&.id].compact + @booking.participants.map(&:id)
-    crew_bookings = BookingParticipant.where(user_id: crew_ids).select(:booking_id)
-    conflicts = Booking.where(boat_id: @booking.boat_id).or(Booking.where(id: crew_bookings))
-                       .holding_slot.where("starts_at < ? AND ends_at > ?", @slots.last.end, @slots.first.begin)
-                       .pluck(:starts_at, :ends_at)
-    conflicts.concat(TrainingPlan.for_athletes(crew_ids).overlapping(@slots.first.begin, @slots.last.end).pluck(:starts_at, :ends_at))
-    @busy_slots = @slots.select { |slot| conflicts.any? { |start, finish| start < slot.end && finish > slot.begin } }
+    boat_periods = Booking.holding_slot.where(boat_id: @booking.boat_id)
+                          .where("starts_at < ? AND ends_at > ?", @slots.last.end, @slots.first.begin)
+                          .pluck(:starts_at, :ends_at)
+    boat_periods.concat(TrainingPlan.where(boat_id: @booking.boat_id)
+                                   .overlapping(@slots.first.begin, @slots.last.end).pluck(:starts_at, :ends_at))
+    @busy_slots = @slots.select do |slot|
+      !@booking.boat.ready? || boat_periods.any? { |start, finish| start < slot.end && finish > slot.begin }
+    end
+    load_unavailable_lineup if @selected_slot && !@busy_slots.include?(@selected_slot)
+  end
+
+  def load_unavailable_lineup
+    starts_at = @selected_slot.begin
+    ends_at = @selected_slot.end
+    booked = Booking.holding_slot.where("starts_at < ? AND ends_at > ?", ends_at, starts_at)
+    training = TrainingPlan.overlapping(starts_at, ends_at)
+    teammate_ids = @teammates.select(:id)
+    busy_bookings = BookingParticipant.where(booking: booked, user_id: teammate_ids).distinct.pluck(:user_id)
+    busy_training = TrainingAssignment.where(training_plan: training, user_id: teammate_ids).distinct.pluck(:user_id)
+    @unavailable_lineup_ids = busy_bookings | busy_training
   end
 
   def calendar_date(value)

@@ -1,28 +1,50 @@
 <h1><%= current_user.coach? ? "Training plans" : "My training schedule" %></h1>
-<% if current_user.coach? %><%= link_to "Assign training", new_training_plan_path, class: "action" %><% end %>
-<% if @events.empty? %><p>No training sessions or approved boat requests.</p><% end %>
+<%= form_with url: training_plans_path, method: :get, class: "list-filter" do |form| %>
+  <div>
+    <%= form.label :date, "Schedule date (Hong Kong)" %>
+    <%= form.date_field :date, value: @schedule_date&.iso8601 %>
+  </div>
+  <%= form.submit(current_user.coach? ? "Search" : "Show schedule") %>
+  <%= link_to "All dates", training_plans_path if @schedule_date %>
+<% end %>
+<% if @events.empty? %>
+  <p><%= current_user.coach? && @schedule_date ? "No matching sessions" : "No training sessions" %></p>
+<% end %>
 <% @events.group_by { |event| event.starts_at.to_date }.each do |date, events| %>
   <section class="training-day">
-    <h3><time datetime="<%= date.iso8601 %>"><%= date.strftime("%d-%b") %></time></h3>
     <ul class="bookings">
       <% events.each do |event| %>
         <% plan = event.is_a?(TrainingPlan) %>
         <% assignment = plan && @assignments&.[](event.id) %>
+        <% rowers = (plan ? event.athletes : event.participants).reject { |person| person.id == event.cox_id } %>
         <li class="booking"<% if assignment %> id="assignment-<%= assignment.id %>"<% end %>>
-          <% if plan %>
-            <h4><%= [event.title, event.instructions.presence].compact.join(" - ") %></h4>
-          <% else %>
-            <h4><%= event.requester.college.name %> - <%= event.boat.name %></h4>
-          <% end %>
-          <p><%= event.starts_at.strftime("%H:%M") %> – <%= event.ends_at.strftime(event.ends_at.to_date == date ? "%H:%M" : "%d-%b %H:%M") %></p>
+          <h3><time datetime="<%= date.iso8601 %>"><%= date.strftime("%d-%b") %></time></h3>
+          <p><strong>Time:</strong>
+            <time datetime="<%= event.starts_at.iso8601 %>"><%= event.starts_at.strftime("%H:%M") %></time>–<time datetime="<%= event.ends_at.iso8601 %>"><%= event.ends_at.strftime(event.ends_at.to_date == date ? "%H:%M" : "%d-%b %H:%M") %></time>
+          </p>
+          <p><strong>Boat:</strong> <%= event.boat&.display_name || "Unassigned" %></p>
+          <p><strong>Cox:</strong> <%= event.cox&.name || "Unassigned" %></p>
+          <p><strong>Crew:</strong> <%= rowers.map(&:name).sort.to_sentence.presence || "Unassigned" %></p>
           <% if plan && current_user.coach? %>
-            <p>Assigned to: <%= event.athletes.map(&:name).sort.to_sentence %></p>
-          <% end %>
-          <% if assignment && event.ends_at <= Time.current %>
-            <%= render "training_results/form", assignment: assignment %>
+            <details class="training-plan-details">
+              <summary>Plan details</summary>
+              <p><strong>Title:</strong> <%= event.title %></p>
+              <p><strong>Assigned by:</strong> <%= event.coach.name %></p>
+              <% if event.instructions.present? %>
+                <p><strong>Instructions:</strong> <span class="record-note"><%= event.instructions %></span></p>
+              <% end %>
+              <% if event.coach_id == current_user.id && event.editable? %>
+                <p><%= link_to "Edit training plan", edit_training_plan_path(event) %></p>
+                <%= button_to "Cancel training plan", training_plan_path(event), method: :delete, class: "secondary" %>
+              <% end %>
+            </details>
           <% end %>
         </li>
       <% end %>
     </ul>
   </section>
+<% end %>
+
+<% if current_user.coach? %>
+  <p><%= link_to "Assign new training", new_training_plan_path, class: "action" %></p>
 <% end %>

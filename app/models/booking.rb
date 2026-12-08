@@ -1,6 +1,7 @@
 class Booking < ApplicationRecord
   TIME_ZONE = "Hong Kong"
   SLOT_LENGTH = 90.minutes
+  ADVANCE_WINDOW = 1.week
 
   belongs_to :cox, class_name: "User", optional: true # Older requests have no recorded cox.
   belongs_to :reviewer, class_name: "User", optional: true
@@ -16,20 +17,42 @@ class Booking < ApplicationRecord
   validates :ends_at, comparison: { greater_than: :starts_at }, if: -> { starts_at && ends_at }
   validate :preset_time_slot, if: -> { starts_at && ends_at && (new_record? || will_save_change_to_starts_at? || will_save_change_to_ends_at?) }
   validates :starts_at, comparison: { greater_than_or_equal_to: -> { Time.current } }, on: :create, allow_nil: true
+  validates :starts_at, comparison: { less_than_or_equal_to: -> { Time.current + ADVANCE_WINDOW },
+                                      message: "must be within the next week" }, on: :create, allow_nil: true
   validate :eligible_group, on: :create
   validate :available_slot, on: :create, if: -> { starts_at && ends_at && boat }
 
-  scope :holding_slot, -> { where(status: [:pending, :approved], cancelling_plan_id: nil) }
+  scope :not_cancelled, -> { where(cancelling_plan_id: nil, cancelled_at: nil) }
+  scope :cancelled, -> { where.not(cancelling_plan_id: nil).or(where.not(cancelled_at: nil)) }
+  scope :holding_slot, -> { not_cancelled.where(status: [:pending, :approved]) }
 
-  scope :awaiting_review, -> { pending.where(cancelling_plan_id: nil).where("ends_at >= ?", Time.current) }
-  scope :expired, -> { where(cancelling_plan_id: nil).where.not(status: :approved).where("ends_at < ?", Time.current) }
+  scope :awaiting_review, -> { not_cancelled.pending.where("ends_at >= ?", Time.current) }
+  scope :expired, -> { not_cancelled.where.not(status: :approved).where("ends_at < ?", Time.current) }
 
   def expired?(at: Time.current)
-    !cancelling_plan_id? && !approved? && ends_at.present? && ends_at < at
+    !cancelled? && !approved? && ends_at.present? && ends_at < at
+  end
+
+  def cancelled?
+    cancelling_plan_id? || cancelled_at?
+  end
+
+  def cancellable?
+    !cancelled? && (pending? || approved?) && starts_at.future?
+  end
+
+  def cancel
+    with_lock do
+      if cancellable?
+        update!(cancelled_at: Time.current, decision_unread: false)
+      else
+        false
+      end
+    end
   end
 
   def current_status
-    return "cancelled" if cancelling_plan_id?
+    return "cancelled" if cancelled?
 
     expired? ? "expired" : status
   end
@@ -68,7 +91,7 @@ class Booking < ApplicationRecord
     with_lock do
       decision_time = Time.current
       errors.clear
-      errors.add(:base, "Cancelled by a training assignment.") if cancelling_plan_id?
+      errors.add(:base, "This booking has been cancelled.") if cancelled?
       errors.add(:base, "This booking has expired.") if expired?(at: decision_time)
       errors.add(:base, "Only a coach can review bookings") unless coach.coach?
       errors.add(:status, "has already been decided") unless pending?
@@ -105,7 +128,7 @@ class Booking < ApplicationRecord
     if TrainingPlan.for_athletes(participants.map(&:id)).overlapping(starts_at, ends_at).exists?
       errors.add(:participants, "include someone assigned to training during this time")
     end
-    if overlaps.exists?(boat_id: boat_id)
+    if overlaps.exists?(boat_id: boat_id) || TrainingPlan.where(boat_id: boat_id).overlapping(starts_at, ends_at).exists?
       errors.add(:boat, "is already reserved during this time")
     end
     if overlaps.joins(:booking_participants).exists?(booking_participants: { user_id: participants.map(&:id) })

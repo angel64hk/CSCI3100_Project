@@ -1,16 +1,17 @@
 <fieldset class="schedule">
   <legend>Booking date and time</legend>
+  <p>Bookings open one week before each time slot (Hong Kong time).</p>
   <%= hidden_field_tag "booking[calendar_month]", @month.iso8601, id: nil %>
 
   <div class="calendar">
     <div class="month-navigation">
-      <%= button_tag "‹", name: "month", value: @month.prev_month.iso8601,
+      <%= button_tag "Prev", name: "month", value: @month.prev_month.iso8601,
                      formaction: booking_calendar_path, formnovalidate: true,
-                     class: "secondary", aria: { label: "Previous month" } %>
+                     class: "secondary", disabled: @month <= @bookable_dates.begin.beginning_of_month, aria: { label: "Previous month" } %>
       <strong id="calendar-month"><%= @month.strftime("%B %Y") %></strong>
-      <%= button_tag "›", name: "month", value: @month.next_month.iso8601,
+      <%= button_tag "Next", name: "month", value: @month.next_month.iso8601,
                      formaction: booking_calendar_path, formnovalidate: true,
-                     class: "secondary", aria: { label: "Next month" } %>
+                     class: "secondary", disabled: @month >= @bookable_dates.end.beginning_of_month, aria: { label: "Next month" } %>
     </div>
     <div class="month-grid" role="group" aria-labelledby="calendar-month">
       <% %w[Mon Tue Wed Thu Fri Sat Sun].each do |weekday| %>
@@ -19,7 +20,8 @@
       <% (@month.cwday - 1).times do %><span aria-hidden="true"></span><% end %>
       <% (@month..@month.end_of_month).each do |day| %>
         <label class="calendar-choice">
-          <%= radio_button_tag "booking[date]", day.iso8601, day == @date && day >= Date.current, required: true, disabled: day < Date.current,
+          <% bookable = @bookable_dates.cover?(day) %>
+          <%= radio_button_tag "booking[date]", day.iso8601, day == @date && bookable, required: true, disabled: !bookable,
                                data: { expires: day.tomorrow.beginning_of_day.iso8601 },
                                aria: { label: day.strftime("%A, %-d %B %Y"), current: ("date" if day == Date.current) } %>
           <span><%= day.day %></span>

@@ -1,8 +1,23 @@
 (() => {
   const form = document.querySelector(".booking-form");
   if (!form) return;
-  form.classList.add("enhanced");
+  const boat = form.elements["booking[boat_id]"];
+  const schedule = form.querySelector(".schedule");
+  const submit = form.querySelector('input[type="submit"]');
+  let slots = form.querySelector(".time-slots");
+  let lineup = form.querySelector("[data-booking-lineup]");
   let request;
+  let checking = false;
+  let enhanced = true;
+
+  function updateControls() {
+    schedule.disabled = enhanced && !boat.value;
+    slots.disabled = checking;
+    const selected = form.querySelector("input[data-starts]:checked:not(:disabled)");
+    lineup.disabled = checking || (enhanced && (!boat.value || !selected));
+    submit.disabled = lineup.disabled;
+  }
+
   function expireChoices() {
     const now = Date.now();
     for (const day of form.querySelectorAll("input[data-expires]")) {
@@ -18,32 +33,57 @@
         slot.closest("label").hidden = true;
       }
     }
+    updateControls();
   }
+
   async function refresh() {
     request?.abort();
-    request = new AbortController();
-    const slots = form.querySelector(".time-slots");
+    const pending = new AbortController();
+    request = pending;
+    // Include the current selections even while their sections are disabled.
+    schedule.disabled = slots.disabled = lineup.disabled = false;
     const data = new FormData(form);
-    slots.disabled = true;
+    checking = true;
+    updateControls();
+
     try {
       const response = await fetch(slots.querySelector(".refresh-slots").formAction, {
-        method: "POST", body: data, signal: request.signal
+        method: "POST", body: data, signal: pending.signal
       });
-      if (!response.ok) throw new Error();
+      if (!response.ok) throw new Error("Availability request failed");
       const doc = new DOMParser().parseFromString(await response.text(), "text/html");
-      const updated = doc.querySelector(".time-slots");
-      if (!updated) throw new Error();
-      slots.replaceWith(updated);
-      expireChoices();
-    } catch (error) {
-      if (error.name === "AbortError") return;
-      slots.disabled = false;
-      form.classList.remove("enhanced");
+      if (pending.signal.aborted) return;
+      const nextSlots = doc.querySelector(".time-slots");
+      const nextLineup = doc.querySelector("[data-booking-lineup]");
+      if (!nextSlots || !nextLineup) throw new Error("Availability response is incomplete");
+      slots.replaceWith(nextSlots);
+      lineup.replaceWith(nextLineup);
+      slots = nextSlots;
+      lineup = nextLineup;
+      enhanced = true;
+    } catch {
+      if (pending.signal.aborted) return;
+      enhanced = false;
+    } finally {
+      if (!pending.signal.aborted) {
+        checking = false;
+        form.classList.toggle("enhanced", enhanced);
+        expireChoices();
+      }
     }
   }
+
   form.addEventListener("change", event => {
-    if (event.target.matches("select, input[data-expires], input[type=checkbox]")) refresh();
+    if (event.target === boat || event.target.matches("input[data-expires]")) {
+      const previousSlot = form.querySelector("input[data-starts]:checked");
+      if (previousSlot) previousSlot.checked = false;
+      refresh();
+    } else if (event.target.matches("input[data-starts]")) {
+      refresh();
+    }
   });
+
+  form.classList.add("enhanced");
   expireChoices();
   setInterval(expireChoices, 1000);
 })();

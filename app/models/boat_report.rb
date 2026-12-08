@@ -21,10 +21,9 @@ class BoatReport < ApplicationRecord
       report = new(boat: boat, reporter: reporter, note: note)
       report.valid?
       report.errors.add(:base, "Only crew members and captains can report a boat.") unless reporter.can_report_boat?
-      report.errors.add(:base, "This boat already requires maintenance.") unless boat.ready?
       if report.errors.empty?
         report.save!
-        boat.update!(ready: false)
+        boat.update!(ready: false) if boat.ready?
       end
       report
     end

@@ -7,7 +7,10 @@ Course demonstration for college rowing teams. Built with Ruby 3.3.8, Rails 7.1.
 - A pending or approved booking holds its boat and participant time slots across colleges.
 - A coach can approve or reject pending requests across colleges. Rejection releases the slot.
 - Only a college captain can form a group and request a boat. Select yourself or another captain from your college as cox and exactly four (4+) or eight (8+) distinct rowers from the same college. The captain may take a seat or organise from shore.
-- Each day has eight 90-minute booking slots from 7:00 am to 7:00 pm in Hong Kong time.
+- Coach-assigned training takes priority over pending and approved boat requests. Assigning a boat to training cancels any overlapping request for that boat, even if its lineup is from another college. Overlapping requests for the training attendees also cancel. A coach cannot save a training plan that overlaps another one of their own. If training from different coaches overlaps and shares a boat or athlete, the existing plan takes priority and the new assignment is rejected. A captain organizes a session through a boat booking, which appears in the participants’ training schedules once approved.
+- Coach-assigned training requires a boat, exactly four rowers for a 4+ or eight for an 8+, and a separate captain as cox.
+- A boat booking or on-water training can start at most one week ahead, measured in Hong Kong time. Coaches edit and cancel their own training plans.
+- Bookings and coach-assigned training use the same eight 90-minute slots from 7:00 am to 7:00 pm in Hong Kong time.
 - Adjacent bookings can share an end/start boundary.
 
 Use `Booking.request` and `Booking#decide` for the booking workflow. Requests lock the boat and the participant records inside a transaction before checking conflicts.
@@ -24,35 +27,47 @@ bundle exec rspec
 bundle exec cucumber
 ```
 
-## Try a booking locally
+### Test-driven development
 
-With PostgreSQL running, install the bundle and prepare the development database as above. Choose a local password of at least eight characters, then run:
+Describe user-visible behavior in a Cucumber scenario and put boundary conditions, permissions, and rejected changes in focused RSpec examples. Run the new tests against the existing behavior to see the expected failure, implement the change, and rerun both suites. For an existing feature, a temporary fault can verify that a regression test fails for the intended reason.
+
+Each Cucumber feature file covers one workflow:
+
+- `features/captain/` covers boat bookings and assigned repairs.
+- `features/coach/` covers booking review, maintenance, and training plans.
+- `features/crew_and_captain/` covers boat status and personal training schedules, with each shared scenario run as both crew and captain.
+
+### Application coverage
+
+After preparing the test database, run:
 
 ```sh
-ROWING_CAPTAIN_PASSWORD='your-local-captain-password' bin/rails db:seed
+COVERAGE=1 bundle exec rspec
+```
+
+The reporter starts Ruby's built-in `Coverage` before Rails boots and eager-loads the application. It measures executable lines and branch outcomes across every Ruby file under `app/`. Each percentage divides the number of items executed at least once by the total number of executable lines or branch outcomes, respectively. The report lists uncovered lines by file. ERB templates, JavaScript, CSS, migrations, and framework code are outside this Ruby measurement. Cucumber runs separately and exercises user-facing workflows without contributing to the coverage figures.
+
+## Try the app with demo data
+
+Start PostgreSQL, then run the app against a fresh demo database. This keeps the demo separate from any existing development data.
+
+```sh
+export DATABASE_URL=postgresql:///csci3100_rowing_demo
+bin/rails db:prepare
+bin/rails db:seed
 bin/rails server
 ```
 
-Open http://localhost:3000 and sign in as `captain@example.test` (Chung Chi College) with your chosen password. Select **Request a boat**, choose Kingfisher, pick a date on the calendar and one of the listed slots, and choose a full lineup. After submission, the request appears as **Pending** under **My booking requests**. The calendar disables conflicting slots for the selected boat and crew. Earlier dates are disabled and slots that have started are hidden.
+Open http://localhost:3000/sign-in. The default password for these local accounts is `RowingDemo2026`. Set `ROWING_DEMO_PASSWORD` when running the seed to choose a different password.
 
-The development seed updates the demo password when rerun. Existing roster members can still be booked as participants before they receive login credentials. To review requests, create the local coach login with a password of your choice:
+| Role | Email | What to try |
+| --- | --- | --- |
+| Captain | `captain@example.test` | View or cancel upcoming bookings, request a 4+ or 8+ boat, inspect your training schedule, and complete the assigned repair on Merlin. |
+| Crew | `crew@example.test` | See the approved booking and past and upcoming training, check the time, boat, cox and crew, and report a fault on a ready boat. |
+| Coach | `coach@example.test` | Review pending bookings from both colleges, edit or assign training with a cross-college lineup, assign the Cormorant fault, and approve or return the Heron repair. |
 
-```sh
-ROWING_COACH_PASSWORD='your-local-coach-password' bin/rails db:seed
-```
+The second captain at Chung Chi College (`captain.deputy@example.test`) and the captain at Shaw College (`captain.shaw@example.test`) use the same demo password. Switch accounts to compare the booking lineup and verify who can see or cancel each booking.
 
-Sign out of the captain account and sign in as `coach@example.test`. The **Pending booking requests** page lists requests from every college. Select **Approve** to reserve the slot or **Decline** to release it. The requester can see the decision in **My booking requests**. Running the coach seed again sets a new password for the demo coach.
-
-Approved bookings keep their **Approved** status after the slot ends. Other requests then show **Expired** and the coach can no longer approve or decline it. Earlier decisions remain in the booking history.
-
-Open **Status history** on a request to see when it was submitted and who reviewed it. Coaches can access completed decisions under **Reviewed requests**.
-
-## Boat condition
-
-Every signed-in user can open **Boat status**. A crew member or college captain can report a problem with a ready boat by entering a maintenance note. Submitting the report marks the boat as requiring maintenance and removes it from the booking form. To provision the local crew login, run `ROWING_DEMO_PASSWORD='your-local-crew-password' bin/rails db:seed` and sign in as `crew@example.test`.
-
-On **Boat status**, the coach assigns a reported boat to a college captain. Only that captain can submit a completion note and mark the duty complete. The coach can then return the boat to service, making it available for booking again.
-
-Under **Training plans**, coaches can assign a session to crew members and captains. Training times use Hong Kong time. Overlapping pending or approved bookings involving an assigned lineup member are cancelled with a history entry. Crew members and captains see a notification dot until they open their personal training schedule. Training sessions and approved boat requests appear together, earliest first. Once a session ends, each assignee can save their split time per 500 m and optional feedback on their schedule. Training record review, comments and deployment are pending.
+Bookings and training use Hong Kong dates. The seed creates upcoming records for tomorrow and a completed session for yesterday. Rerunning it on the same Hong Kong date retains existing demo decisions and avoids duplicate fixtures. To start another clean walkthrough, give the demo database a new name in `DATABASE_URL` and repeat the commands above.
 
 AI assistance was used to review the proposal, scaffold the Rails application and implement the booking model, web flow and tests.

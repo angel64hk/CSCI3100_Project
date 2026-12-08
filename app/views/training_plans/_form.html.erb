@@ -1,0 +1,50 @@
+<%= javascript_include_tag "training_availability", defer: true %>
+<%= form_with model: @plan, class: "stack booking-form training-form",
+              data: { availability_url: availability_training_plans_path(plan_id: @plan.id) } do |f| %>
+  <% if @plan.errors.any? %><p class="error" role="alert"><%= @plan.errors.full_messages.to_sentence %></p><% end %>
+  <div><%= f.label :title %><%= f.text_field :title, required: true %></div>
+  <div>
+    <%= f.label :boat_id, "Boat" %>
+    <%= f.collection_select :boat_id, @boats, :id, :display_name, { prompt: "Select a boat" }, required: true %>
+  </div>
+  <fieldset class="schedule">
+    <legend>Training date and time (Hong Kong)</legend>
+    <p>Boat training can be scheduled up to one week ahead.</p>
+    <% boat_date_limit = (Time.current + Booking::ADVANCE_WINDOW).to_date.iso8601 %>
+    <div>
+      <%= f.label :date, "Date" %>
+      <%= f.date_field :date, value: @schedule[:date], min: Date.current.iso8601,
+                       max: boat_date_limit, required: true %>
+    </div>
+    <fieldset class="time-slots" data-training-slots>
+      <legend>90-minute slots</legend>
+      <div class="slot-grid">
+        <% Booking.slots_on(Date.current).each do |slot| %>
+          <% start = slot.begin.strftime("%R") %>
+          <label class="calendar-choice">
+            <%= f.radio_button :slot, start, checked: @schedule[:slot] == start, required: true %>
+            <span><%= slot.begin.strftime("%-I:%M %p") %> – <%= slot.end.strftime("%-I:%M %p") %></span>
+          </label>
+        <% end %>
+      </div>
+    </fieldset>
+    <p class="training-busy" data-training-busy hidden></p>
+    <p class="training-availability" data-training-status role="status" hidden></p>
+  </fieldset>
+  <fieldset data-training-lineup>
+    <legend>Lineup</legend>
+    <div>
+      <%= f.label :cox_id, "Cox" %>
+      <%= f.collection_select :cox_id, @roster.select(&:captain?), :id, :name, include_blank: "Select a captain" %>
+    </div>
+    <p>Choose a captain as cox and separately select 4 rowers for a 4+ boat or 8 for an 8+ boat.</p>
+    <% @roster.group_by(&:college).each do |college, people| %>
+      <h2><%= college.name %></h2>
+      <%= f.collection_check_boxes :athlete_ids, people, :id, :name, checked: @selected_athlete_ids || (@plan.athlete_ids - [@plan.cox_id]) do |choice| %>
+        <%= choice.label(class: "choice") { choice.check_box + " #{choice.text} (#{choice.object.role})" } %>
+      <% end %>
+    <% end %>
+  </fieldset>
+  <div><%= f.label :instructions %><%= f.text_area :instructions %></div>
+  <%= f.submit(@plan.persisted? ? "Save changes" : "Assign training") %>
+<% end %>

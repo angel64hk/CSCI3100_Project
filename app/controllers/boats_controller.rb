@@ -3,7 +3,9 @@ class BoatsController < ApplicationController
 
   def index
     @captains = User.captain.includes(:college).order(:name, :id) if current_user.coach?
+    @boat_status = params[:status].presence_in(%w[ready maintenance])
     @boats = Boat.preload(boat_reports: [:reporter, :captain, :assigned_by]).order(:name)
+    @boats = @boats.where(ready: @boat_status == "ready") if @boat_status
   end
 
   def report

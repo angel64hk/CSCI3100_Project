@@ -2,4 +2,4 @@
 <% if @assignment.training_plan.ends_at <= Time.current %>
   <%= render "training_results/form", assignment: @assignment %>
 <% end %>
-<%= link_to "Back to training plans", training_plans_path %>
+<%= link_to "Back to Training schedule", training_plans_path %>

@@ -1,0 +1,18 @@
+<fieldset data-booking-lineup>
+  <legend>Lineup</legend>
+  <% if @unavailable_lineup_ids.any? %>
+    <p role="status">People with a booking or coach-assigned training during this time are unavailable.</p>
+  <% elsif !@selected_slot || @busy_slots.include?(@selected_slot) %>
+    <p>Choose an available time to check who can join the lineup.</p>
+  <% end %>
+  <%= form.label :cox_id, "Cox" %>
+  <% selected_cox = @cox.id if @cox && !@unavailable_lineup_ids.include?(@cox.id) %>
+  <%= form.collection_select :cox_id, @captains, :id, :name,
+                             { prompt: "Select a college captain", selected: selected_cox, disabled: @unavailable_lineup_ids },
+                             required: true %>
+  <% selected_rowers = @participant_ids - @unavailable_lineup_ids.map(&:to_s) %>
+  <%= form.collection_check_boxes :participant_ids, @teammates, :id, :name,
+                                  { checked: selected_rowers, disabled: @unavailable_lineup_ids } do |option| %>
+    <%= option.label(class: "choice") { option.check_box + " " + option.text } %>
+  <% end %>
+</fieldset>

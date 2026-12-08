@@ -1,6 +1,6 @@
 class MaintenanceDutiesController < ApplicationController
   before_action :require_sign_in
-  before_action :require_coach, only: [:assign, :restore]
+  before_action :require_coach, only: [:assign, :restore, :reject_repair]
   before_action :load_report
 
   def assign
@@ -36,7 +36,20 @@ class MaintenanceDutiesController < ApplicationController
     transition do
       if @report.completed_at?
         @report.update!(restored_at: Time.current)
-        @report.boat.update!(ready: true)
+        boat = @report.boat
+        boat.update!(ready: true) unless boat.boat_reports.exists?(restored_at: nil)
+        nil
+      else
+        "The assigned captain must complete the duty first."
+      end
+    end
+  end
+
+  def reject_repair
+    note = params.permit(:return_note)[:return_note].to_s.strip.presence
+    transition do
+      if @report.completed_at?
+        @report.update!(completed_at: nil, return_note: note)
         nil
       else
         "The assigned captain must complete the duty first."
